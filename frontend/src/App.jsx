@@ -242,6 +242,48 @@ function DisclaimerScreen({ onNext, onBack }) {
   );
 }
 
+function SubscriptionScreen({ onNext, onBack }) {
+  const plans = [
+    { id: "trial", label: "7 天體驗方案" },
+    { id: "monthly", label: "月訂閱" },
+    { id: "annual", label: "年訂閱（優惠價）" },
+  ];
+  const [selected, setSelected] = useState("annual");
+  return (
+    <ScreenShell>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: 28 }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: COLORS.textDim, display: "flex", alignItems: "center", gap: 4, padding: 0, marginBottom: 20, cursor: "pointer" }}>
+          <ChevronLeft size={18} /> 上一步
+        </button>
+        <Display size={22} style={{ marginBottom: 12 }}>解鎖完整信任指數分析</Display>
+        <p style={{ color: COLORS.textDim, fontSize: 13.5, lineHeight: 1.7, marginBottom: 24 }}>
+          本服務採固定訂閱制，不論分析結果準確與否，費用不變，我們也不提供任何形式的「未中退費」或按結果計費的方案 —
+          這是為了讓分析維持獨立與客觀，不受單場結果影響。
+        </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28 }}>
+          {plans.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => setSelected(p.id)}
+              style={{
+                textAlign: "left", padding: "14px 16px", borderRadius: 10,
+                border: `1.5px solid ${selected === p.id ? COLORS.amber : COLORS.panelBorder}`,
+                background: selected === p.id ? "rgba(242,184,75,0.08)" : COLORS.panel,
+                color: COLORS.text, fontSize: 14, cursor: "pointer",
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ marginTop: "auto" }}>
+          <PrimaryButton onClick={onNext}>開始使用</PrimaryButton>
+        </div>
+      </div>
+    </ScreenShell>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Trust gauge — the signature element
 // ---------------------------------------------------------------------------
@@ -430,7 +472,7 @@ function DetailScreen({ match, onBack, onAddSignal }) {
 // App
 // ---------------------------------------------------------------------------
 export default function App() {
-  const [screen, setScreen] = useState("welcome"); // welcome -> age -> disclaimer -> home -> detail
+  const [screen, setScreen] = useState("welcome"); // welcome -> age -> disclaimer -> subscription -> home -> detail
   const [matches, setMatches] = useState(INITIAL_MATCHES);
   const [selectedId, setSelectedId] = useState(null);
 
@@ -449,7 +491,8 @@ export default function App() {
 
   if (screen === "welcome") return <WelcomeScreen onNext={() => setScreen("age")} />;
   if (screen === "age") return <AgeScreen onNext={() => setScreen("disclaimer")} onBack={() => setScreen("welcome")} />;
-  if (screen === "disclaimer") return <DisclaimerScreen onNext={() => setScreen("home")} onBack={() => setScreen("age")} />;
+  if (screen === "disclaimer") return <DisclaimerScreen onNext={() => setScreen("subscription")} onBack={() => setScreen("age")} />;
+  if (screen === "subscription") return <SubscriptionScreen onNext={() => setScreen("home")} onBack={() => setScreen("disclaimer")} />;
   if (screen === "detail" && selectedMatch)
     return (
       <DetailScreen
