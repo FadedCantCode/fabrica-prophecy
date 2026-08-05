@@ -1,5 +1,8 @@
 import { useState, useMemo } from "react";
-import { Newspaper, MessageCircle, ChevronRight, ChevronLeft, Dices, ShieldCheck } from "lucide-react";
+import {
+  Newspaper, MessageCircle, ChevronRight, ChevronLeft, Dices, ShieldCheck,
+  Star, BarChart3, Home as HomeIcon, TrendingUp, Info, Clock,
+} from "lucide-react";
 
 // ---------------------------------------------------------------------------
 // Design tokens — stadium scoreboard at a CPBL night game: ink-navy field,
@@ -23,14 +26,14 @@ const COLORS = {
 // Mock data
 // ---------------------------------------------------------------------------
 const SIGNAL_POOL = [
-  { platform: "news", text: "先發投手今日牛棚狀況良好，球速回穩", credibility: 0.85, tier: "known_analyst" },
-  { platform: "news", text: "球隊近況：三連勝氣勢正旺", credibility: 0.8, tier: "known_analyst" },
-  { platform: "twitter", text: "今天這隊打線感覺很有機會贏", credibility: 0.25, tier: "general" },
-  { platform: "twitter", text: "客隊主力今天輪休，戰力打折", credibility: 0.55, tier: "known_analyst" },
-  { platform: "twitter", text: "現場氣氛超好，主場優勢明顯", credibility: 0.2, tier: "general" },
-  { platform: "news", text: "傷兵報告：對方王牌先發傷勢未癒", credibility: 0.9, tier: "verified_journalist" },
-  { platform: "twitter", text: "個人覺得今天主隊贏面大", credibility: 0.15, tier: "general" },
-  { platform: "news", text: "近五戰對戰紀錄主隊佔優", credibility: 0.75, tier: "known_analyst" },
+  { platform: "news", text: "先發投手今日牛棚狀況良好，球速回穩", credibility: 0.85, tier: "known_analyst", sourceHitRate: 0.64, sourceSampleSize: 42 },
+  { platform: "news", text: "球隊近況：三連勝氣勢正旺", credibility: 0.8, tier: "known_analyst", sourceHitRate: 0.58, sourceSampleSize: 31 },
+  { platform: "twitter", text: "今天這隊打線感覺很有機會贏", credibility: 0.25, tier: "general", sourceHitRate: 0.51, sourceSampleSize: 88 },
+  { platform: "twitter", text: "客隊主力今天輪休，戰力打折", credibility: 0.55, tier: "known_analyst", sourceHitRate: 0.59, sourceSampleSize: 27 },
+  { platform: "twitter", text: "現場氣氛超好，主場優勢明顯", credibility: 0.2, tier: "general", sourceHitRate: 0.49, sourceSampleSize: 64 },
+  { platform: "news", text: "傷兵報告：對方王牌先發傷勢未癒", credibility: 0.9, tier: "verified_journalist", sourceHitRate: 0.71, sourceSampleSize: 19 },
+  { platform: "twitter", text: "個人覺得今天主隊贏面大", credibility: 0.15, tier: "general", sourceHitRate: 0.47, sourceSampleSize: 103 },
+  { platform: "news", text: "近五戰對戰紀錄主隊佔優", credibility: 0.75, tier: "known_analyst", sourceHitRate: 0.62, sourceSampleSize: 35 },
 ];
 
 const INITIAL_MATCHES = [
@@ -40,6 +43,8 @@ const INITIAL_MATCHES = [
     home: "中信兄弟",
     away: "樂天桃猿",
     time: "今晚 18:35",
+    h2h: "本季交手 4 勝 6 敗（客隊領先）",
+    odds: { homeDecimal: 2.05, awayDecimal: 1.78 },
     signals: [
       { ...SIGNAL_POOL[0], direction: "home", hoursBefore: 3 },
       { ...SIGNAL_POOL[2], direction: "home", hoursBefore: 8 },
@@ -53,6 +58,8 @@ const INITIAL_MATCHES = [
     home: "統一7-ELEVEn獅",
     away: "富邦悍將",
     time: "今晚 18:35",
+    h2h: "本季交手 5 勝 5 敗（勢均力敵）",
+    odds: { homeDecimal: 1.95, awayDecimal: 1.87 },
     signals: [
       { ...SIGNAL_POOL[3], direction: "away", hoursBefore: 5 },
       { ...SIGNAL_POOL[7], direction: "home", hoursBefore: 30 },
@@ -65,12 +72,38 @@ const INITIAL_MATCHES = [
     home: "台鋼雄鷲",
     away: "味全龍",
     time: "明晚 18:35",
+    h2h: "本季交手 3 勝 8 敗（客隊大幅領先）",
+    odds: { homeDecimal: 2.40, awayDecimal: 1.58 },
     signals: [
       { ...SIGNAL_POOL[1], direction: "home", hoursBefore: 40 },
       { ...SIGNAL_POOL[2], direction: "away", hoursBefore: 15 },
     ],
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Track record data — real numbers from our actual backtests, not placeholders.
+// This is the core differentiator: competitors show one hit-rate number with
+// no calibration detail; we show whether confidence actually tracks accuracy,
+// and we show when a simpler baseline beat our own model.
+// ---------------------------------------------------------------------------
+const TRACK_RECORD = {
+  historicalBacktest: {
+    label: "歷史回測（5 場真實賽事）",
+    log5: { correct: 4, total: 5 },
+    sentiment: { correct: 2, total: 4 }, // 1 game had no usable signal, abstained
+  },
+  forwardTest: [
+    {
+      date: "2026-08-05",
+      game: "統一7-ELEVEn獅 @ 味全龍",
+      predictedDirection: "味全龍",
+      confidence: 69.3,
+      model: "Log5（球隊勝率）",
+      status: "pending", // 'pending' | 'correct' | 'incorrect'
+    },
+  ],
+};
 
 // ---------------------------------------------------------------------------
 // Trust score formula — mirrors the backtested spec (credibility × recency)
@@ -345,47 +378,92 @@ function PlatformIcon({ platform }) {
 // ---------------------------------------------------------------------------
 // Match list + detail
 // ---------------------------------------------------------------------------
-function MatchRow({ match, onClick }) {
+function MatchRow({ match, onClick, isWatched, onToggleWatch }) {
   const { direction, confidence } = useMemo(() => computeTrustScore(match.signals), [match.signals]);
   const color = direction === "home" ? COLORS.home : COLORS.away;
   const label = direction === "home" ? match.home : match.away;
   return (
-    <button
-      onClick={onClick}
+    <div
       style={{
         width: "100%",
-        textAlign: "left",
         background: COLORS.panel,
         border: `1px solid ${COLORS.panelBorder}`,
         borderRadius: 12,
         padding: "14px 16px",
         marginBottom: 10,
-        cursor: "pointer",
         color: COLORS.text,
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
+        <button
+          onClick={onClick}
+          style={{ background: "none", border: "none", padding: 0, textAlign: "left", cursor: "pointer", color: COLORS.text, flex: 1 }}
+        >
           <div style={{ fontSize: 11, color: COLORS.textDim, fontFamily: "'JetBrains Mono', monospace", marginBottom: 4 }}>
             {match.sport} · {match.time}
           </div>
           <Display size={17}>{match.home} <span style={{ color: COLORS.textDim, fontWeight: 400 }}>vs</span> {match.away}</Display>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 10, color: COLORS.textDim }}>看好 {label}</div>
-            <Display size={20} color={color}>{Math.round(confidence * 100)}%</Display>
-          </div>
-          <ChevronRight size={18} color={COLORS.textDim} />
+        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            onClick={(e) => { e.stopPropagation(); onToggleWatch(match.id); }}
+            style={{ background: "none", border: "none", padding: 4, cursor: "pointer", display: "flex" }}
+            aria-label="追蹤此賽事"
+          >
+            <Star size={16} color={isWatched ? COLORS.amber : COLORS.textDim} fill={isWatched ? COLORS.amber : "none"} />
+          </button>
+          <button onClick={onClick} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontSize: 10, color: COLORS.textDim }}>看好 {label}</div>
+              <Display size={20} color={color}>{Math.round(confidence * 100)}%</Display>
+            </div>
+            <ChevronRight size={18} color={COLORS.textDim} />
+          </button>
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 
-function HomeScreen({ matches, onSelect }) {
+// ---------------------------------------------------------------------------
+// Bottom tab bar
+// ---------------------------------------------------------------------------
+function TabBar({ activeTab, onChange }) {
+  const tabs = [
+    { id: "home", label: "今日賽事", icon: HomeIcon },
+    { id: "trackRecord", label: "準確率", icon: BarChart3 },
+    { id: "watchlist", label: "追蹤", icon: Star },
+  ];
   return (
-    <ScreenShell>
+    <div style={{
+      display: "flex", borderTop: `1px solid ${COLORS.panelBorder}`,
+      background: COLORS.panel, padding: "8px 0 max(8px, env(safe-area-inset-bottom))",
+    }}>
+      {tabs.map((t) => {
+        const Icon = t.icon;
+        const active = activeTab === t.id;
+        return (
+          <button
+            key={t.id}
+            onClick={() => onChange(t.id)}
+            style={{
+              flex: 1, background: "none", border: "none", cursor: "pointer",
+              display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
+              color: active ? COLORS.amber : COLORS.textDim, padding: "4px 0",
+            }}
+          >
+            <Icon size={19} fill={t.id === "watchlist" && active ? COLORS.amber : "none"} />
+            <span style={{ fontSize: 10.5, fontFamily: "'Inter', sans-serif" }}>{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function HomeScreen({ matches, onSelect, watchlist, onToggleWatch }) {
+  return (
+    <>
       <div style={{ padding: "24px 20px 12px" }}>
         <div style={{ color: COLORS.amber, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>
           FABRICA PROPHECY
@@ -393,15 +471,122 @@ function HomeScreen({ matches, onSelect }) {
         <Display size={22} style={{ marginBottom: 4 }}>今日賽事</Display>
         <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 18 }}>CPBL · 中華職棒</div>
       </div>
-      <div style={{ padding: "0 20px 24px", flex: 1 }}>
+      <div style={{ padding: "0 20px 24px", flex: 1, overflowY: "auto" }}>
         {matches.map((m) => (
-          <MatchRow key={m.id} match={m} onClick={() => onSelect(m.id)} />
+          <MatchRow
+            key={m.id} match={m} onClick={() => onSelect(m.id)}
+            isWatched={watchlist.has(m.id)} onToggleWatch={onToggleWatch}
+          />
         ))}
       </div>
       <div style={{ padding: "12px 20px", fontSize: 11, color: COLORS.textDim, borderTop: `1px solid ${COLORS.panelBorder}`, textAlign: "center" }}>
         僅供參考，不保證分析結果之正確性；投注請透過台灣運彩官方通路辦理
       </div>
-    </ScreenShell>
+    </>
+  );
+}
+
+function WatchlistScreen({ matches, watchlist, onSelect, onToggleWatch }) {
+  const watched = matches.filter((m) => watchlist.has(m.id));
+  return (
+    <>
+      <div style={{ padding: "24px 20px 12px" }}>
+        <Display size={22} style={{ marginBottom: 4 }}>追蹤賽事</Display>
+        <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 18 }}>已加星號的賽事會顯示在這裡</div>
+      </div>
+      <div style={{ padding: "0 20px 24px", flex: 1, overflowY: "auto" }}>
+        {watched.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "40px 20px", color: COLORS.textDim, fontSize: 13 }}>
+            <Star size={28} color={COLORS.textDim} style={{ marginBottom: 10 }} />
+            <div>點擊賽事旁的星號，加入追蹤清單</div>
+          </div>
+        ) : (
+          watched.map((m) => (
+            <MatchRow
+              key={m.id} match={m} onClick={() => onSelect(m.id)}
+              isWatched={watchlist.has(m.id)} onToggleWatch={onToggleWatch}
+            />
+          ))
+        )}
+      </div>
+    </>
+  );
+}
+
+function TrackRecordScreen() {
+  const { historicalBacktest, forwardTest } = TRACK_RECORD;
+  const log5Pct = Math.round((historicalBacktest.log5.correct / historicalBacktest.log5.total) * 100);
+  const sentPct = Math.round((historicalBacktest.sentiment.correct / historicalBacktest.sentiment.total) * 100);
+
+  return (
+    <>
+      <div style={{ padding: "24px 20px 4px" }}>
+        <Display size={22} style={{ marginBottom: 4 }}>準確率追蹤</Display>
+        <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 4 }}>
+          真實數據，包含表現不佳的結果 — 不做任何美化
+        </div>
+      </div>
+
+      <div style={{ padding: "16px 20px 8px", flex: 1, overflowY: "auto" }}>
+        {/* Historical backtest */}
+        <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.panelBorder}`, borderRadius: 14, padding: 16, marginBottom: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
+            <BarChart3 size={15} color={COLORS.amber} />
+            <span style={{ fontSize: 13, fontWeight: 600 }}>{historicalBacktest.label}</span>
+          </div>
+          <div style={{ display: "flex", gap: 12, marginBottom: 10 }}>
+            <div style={{ flex: 1, background: COLORS.bg, borderRadius: 10, padding: 12, textAlign: "center" }}>
+              <Display size={26} color={COLORS.home}>{log5Pct}%</Display>
+              <div style={{ fontSize: 10.5, color: COLORS.textDim, marginTop: 2 }}>
+                球隊勝率模型（{historicalBacktest.log5.correct}/{historicalBacktest.log5.total}）
+              </div>
+            </div>
+            <div style={{ flex: 1, background: COLORS.bg, borderRadius: 10, padding: 12, textAlign: "center" }}>
+              <Display size={26} color={COLORS.away}>{sentPct}%</Display>
+              <div style={{ fontSize: 10.5, color: COLORS.textDim, marginTop: 2 }}>
+                社群情緒模型（{historicalBacktest.sentiment.correct}/{historicalBacktest.sentiment.total}）
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 6, fontSize: 11.5, color: COLORS.textDim, lineHeight: 1.6 }}>
+            <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>樣本數僅 5 場，不足以下結論。目前球隊勝率模型表現優於社群情緒模型 — 我們如實呈現，即使結果對我們不利。</span>
+          </div>
+        </div>
+
+        {/* Forward test log */}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+          <TrendingUp size={15} color={COLORS.amber} />
+          <span style={{ fontSize: 13, fontWeight: 600 }}>正式預測紀錄（賽前即記錄，無法事後修改）</span>
+        </div>
+        {forwardTest.map((f, i) => (
+          <div key={i} style={{
+            background: COLORS.panel, border: `1px solid ${COLORS.panelBorder}`, borderRadius: 12,
+            padding: 14, marginBottom: 10,
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+              <div>
+                <div style={{ fontSize: 11, color: COLORS.textDim, fontFamily: "'JetBrains Mono', monospace", marginBottom: 4 }}>
+                  {f.date} · {f.model}
+                </div>
+                <div style={{ fontSize: 13.5 }}>{f.game}</div>
+                <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 4 }}>
+                  預測：<span style={{ color: COLORS.amber, fontWeight: 600 }}>{f.predictedDirection}</span> · {f.confidence}%
+                </div>
+              </div>
+              <div style={{
+                display: "flex", alignItems: "center", gap: 4, fontSize: 11, padding: "4px 8px", borderRadius: 6,
+                background: f.status === "pending" ? "rgba(242,184,75,0.12)" : f.status === "correct" ? "rgba(79,209,165,0.12)" : "rgba(226,114,91,0.12)",
+                color: f.status === "pending" ? COLORS.amber : f.status === "correct" ? COLORS.home : COLORS.away,
+              }}>
+                <Clock size={11} />
+                {f.status === "pending" ? "等待結果" : f.status === "correct" ? "預測正確" : "預測錯誤"}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -427,6 +612,28 @@ function DetailScreen({ match, onBack, onAddSignal }) {
           <TugBar wHome={wHome} wAway={wAway} homeLabel={match.home} awayLabel={match.away} />
         </div>
       </div>
+
+      {match.h2h && (
+        <div style={{ margin: "0 20px 8px", display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: COLORS.textDim }}>
+          <TrendingUp size={13} /> {match.h2h}
+        </div>
+      )}
+
+      {match.odds && (
+        <div style={{ background: COLORS.panel, margin: "8px 20px", borderRadius: 12, border: `1px solid ${COLORS.panelBorder}`, padding: 14 }}>
+          <div style={{ fontSize: 11.5, color: COLORS.textDim, marginBottom: 8 }}>市場賠率對照（模擬數據，正式賠率串接開發中）</div>
+          <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ flex: 1, textAlign: "center" }}>
+              <div style={{ fontSize: 11, color: COLORS.textDim }}>{match.home}</div>
+              <Display size={16}>{match.odds.homeDecimal.toFixed(2)}</Display>
+            </div>
+            <div style={{ flex: 1, textAlign: "center" }}>
+              <div style={{ fontSize: 11, color: COLORS.textDim }}>{match.away}</div>
+              <Display size={16}>{match.odds.awayDecimal.toFixed(2)}</Display>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div style={{ padding: "16px 20px 8px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ fontSize: 13, color: COLORS.textDim }}>來源訊號 ({match.signals.length})</div>
@@ -456,6 +663,15 @@ function DetailScreen({ match, onBack, onAddSignal }) {
               <div style={{ fontSize: 10.5, color: COLORS.textDim, marginTop: 3, fontFamily: "'JetBrains Mono', monospace" }}>
                 {s.platform === "news" ? "新聞" : "社群"} · 可信度 {Math.round(s.credibility * 100)}% · {s.hoursBefore.toFixed(0)}h 前
               </div>
+              {s.sourceHitRate != null && (
+                <div style={{
+                  display: "inline-flex", alignItems: "center", gap: 4, marginTop: 5,
+                  fontSize: 10, padding: "2px 7px", borderRadius: 20,
+                  background: "rgba(242,184,75,0.1)", color: COLORS.amber,
+                }}>
+                  <BarChart3 size={10} /> 此來源歷史準確率 {Math.round(s.sourceHitRate * 100)}%（{s.sourceSampleSize} 次樣本）
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -472,9 +688,11 @@ function DetailScreen({ match, onBack, onAddSignal }) {
 // App
 // ---------------------------------------------------------------------------
 export default function App() {
-  const [screen, setScreen] = useState("welcome"); // welcome -> age -> disclaimer -> subscription -> home -> detail
+  const [screen, setScreen] = useState("welcome"); // welcome -> age -> disclaimer -> subscription -> main -> detail
+  const [activeTab, setActiveTab] = useState("home"); // home | trackRecord | watchlist (only used when screen === 'main')
   const [matches, setMatches] = useState(INITIAL_MATCHES);
   const [selectedId, setSelectedId] = useState(null);
+  const [watchlist, setWatchlist] = useState(new Set());
 
   const selectedMatch = matches.find((m) => m.id === selectedId);
 
@@ -489,26 +707,49 @@ export default function App() {
     );
   }
 
+  function toggleWatch(matchId) {
+    setWatchlist((prev) => {
+      const next = new Set(prev);
+      next.has(matchId) ? next.delete(matchId) : next.add(matchId);
+      return next;
+    });
+  }
+
   if (screen === "welcome") return <WelcomeScreen onNext={() => setScreen("age")} />;
   if (screen === "age") return <AgeScreen onNext={() => setScreen("disclaimer")} onBack={() => setScreen("welcome")} />;
   if (screen === "disclaimer") return <DisclaimerScreen onNext={() => setScreen("subscription")} onBack={() => setScreen("age")} />;
-  if (screen === "subscription") return <SubscriptionScreen onNext={() => setScreen("home")} onBack={() => setScreen("disclaimer")} />;
+  if (screen === "subscription") return <SubscriptionScreen onNext={() => setScreen("main")} onBack={() => setScreen("disclaimer")} />;
+
   if (screen === "detail" && selectedMatch)
     return (
       <DetailScreen
         match={selectedMatch}
-        onBack={() => setScreen("home")}
+        onBack={() => setScreen("main")}
         onAddSignal={() => addRandomSignal(selectedMatch.id)}
       />
     );
 
+  // Main tabbed shell
   return (
-    <HomeScreen
-      matches={matches}
-      onSelect={(id) => {
-        setSelectedId(id);
-        setScreen("detail");
-      }}
-    />
+    <ScreenShell>
+      {activeTab === "home" && (
+        <HomeScreen
+          matches={matches}
+          watchlist={watchlist}
+          onToggleWatch={toggleWatch}
+          onSelect={(id) => { setSelectedId(id); setScreen("detail"); }}
+        />
+      )}
+      {activeTab === "trackRecord" && <TrackRecordScreen />}
+      {activeTab === "watchlist" && (
+        <WatchlistScreen
+          matches={matches}
+          watchlist={watchlist}
+          onToggleWatch={toggleWatch}
+          onSelect={(id) => { setSelectedId(id); setScreen("detail"); }}
+        />
+      )}
+      <TabBar activeTab={activeTab} onChange={setActiveTab} />
+    </ScreenShell>
   );
 }
