@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import {
   Newspaper, MessageCircle, ChevronRight, ChevronLeft, Dices, ShieldCheck,
-  Star, BarChart3, Home as HomeIcon, TrendingUp, Info, Clock,
+  Star, BarChart3, Home as HomeIcon, TrendingUp, Info, Clock, Settings,
+  Sparkles, Send, Key,
 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -21,6 +22,21 @@ const COLORS = {
   text: "#EDEEF2",
   textDim: "#8B93A7",
 };
+
+// ---------------------------------------------------------------------------
+// AI advisor config — BYOK. Note: frontend currently uses mock match IDs
+// (1, 2, 3) that don't match the backend's real UUIDs yet — wiring the two
+// together is the next integration step, not done here. This panel is built
+// against the real /matches/{id}/ask contract so it's ready the moment
+// match IDs are reconciled.
+// ---------------------------------------------------------------------------
+const API_BASE_URL = "http://localhost:8000"; // point this at your deployed backend
+
+const AI_PROVIDERS = [
+  { id: "claude", label: "Claude", helpUrl: "https://console.anthropic.com/settings/keys" },
+  { id: "gemini", label: "Gemini", helpUrl: "https://aistudio.google.com/apikey" },
+  { id: "openai", label: "OpenAI", helpUrl: "https://platform.openai.com/api-keys" },
+];
 
 // ---------------------------------------------------------------------------
 // Mock data
@@ -441,6 +457,7 @@ function TabBar({ activeTab, onChange }) {
     { id: "home", label: "今日賽事", icon: HomeIcon },
     { id: "trackRecord", label: "準確率", icon: BarChart3 },
     { id: "watchlist", label: "追蹤", icon: Star },
+    { id: "settings", label: "設定", icon: Settings },
   ];
   return (
     <div style={{
@@ -598,7 +615,205 @@ function TrackRecordScreen() {
   );
 }
 
-function DetailScreen({ match, onBack, onAddSignal }) {
+// ---------------------------------------------------------------------------
+// Settings — BYOK key management. Keys live only in the browser (localStorage),
+// never sent to us except as part of the user's own request to their own
+// chosen provider, for that one call.
+// ---------------------------------------------------------------------------
+function SettingsScreen({ aiConfig, onSaveConfig }) {
+  const [provider, setProvider] = useState(aiConfig.provider || "gemini");
+  const [apiKey, setApiKey] = useState(aiConfig.apiKey || "");
+  const [saved, setSaved] = useState(false);
+
+  const activeProvider = AI_PROVIDERS.find((p) => p.id === provider);
+
+  function handleSave() {
+    onSaveConfig({ provider, apiKey });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1800);
+  }
+
+  function handleClear() {
+    setApiKey("");
+    onSaveConfig({ provider, apiKey: "" });
+  }
+
+  return (
+    <>
+      <div style={{ padding: "24px 20px 4px" }}>
+        <Display size={22} style={{ marginBottom: 4 }}>AI 顧問設定</Display>
+        <div style={{ fontSize: 12, color: COLORS.textDim }}>
+          自備金鑰，向真實分析資料提問。金鑰僅存於此裝置，不會上傳到我們的伺服器。
+        </div>
+      </div>
+
+      <div style={{ padding: "16px 20px", flex: 1, overflowY: "auto" }}>
+        <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>選擇模型</div>
+        <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
+          {AI_PROVIDERS.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => setProvider(p.id)}
+              style={{
+                flex: 1, padding: "10px 0", borderRadius: 10, fontSize: 13.5, cursor: "pointer",
+                border: `1.5px solid ${provider === p.id ? COLORS.amber : COLORS.panelBorder}`,
+                background: provider === p.id ? "rgba(242,184,75,0.08)" : COLORS.panel,
+                color: provider === p.id ? COLORS.amber : COLORS.text,
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 8 }}>
+          {activeProvider.label} API 金鑰
+        </div>
+        <input
+          type="password"
+          value={apiKey}
+          onChange={(e) => setApiKey(e.target.value)}
+          placeholder="貼上您的 API 金鑰"
+          style={{
+            width: "100%", boxSizing: "border-box", padding: "12px 14px", borderRadius: 10,
+            border: `1px solid ${COLORS.panelBorder}`, background: COLORS.panel, color: COLORS.text,
+            fontSize: 14, marginBottom: 10, fontFamily: "'JetBrains Mono', monospace",
+          }}
+        />
+        <a
+          href={activeProvider.helpUrl} target="_blank" rel="noreferrer"
+          style={{ fontSize: 12, color: COLORS.amber, textDecoration: "none" }}
+        >
+          在 {activeProvider.label} 官網取得金鑰 →
+        </a>
+
+        <div style={{ display: "flex", gap: 10, marginTop: 24 }}>
+          <div style={{ flex: 1 }}>
+            <PrimaryButton onClick={handleSave}>{saved ? "已儲存 ✓" : "儲存設定"}</PrimaryButton>
+          </div>
+          {aiConfig.apiKey && (
+            <button
+              onClick={handleClear}
+              style={{
+                padding: "0 18px", borderRadius: 10, border: `1px solid ${COLORS.panelBorder}`,
+                background: "none", color: COLORS.textDim, fontSize: 13, cursor: "pointer",
+              }}
+            >
+              清除
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: 6, marginTop: 24, fontSize: 11.5, color: COLORS.textDim, lineHeight: 1.6 }}>
+          <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
+          <span>此功能為選用的進階問答，用您自己的金鑰、自己的費用，不影響其他使用者看到的信任指數 — 核心分析永遠是我們統一計算的結果。</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Ask AI panel — the actual differentiator: grounded Q&A over real match data
+// ---------------------------------------------------------------------------
+function AskAiPanel({ match, aiConfig }) {
+  const [question, setQuestion] = useState("");
+  const [messages, setMessages] = useState([]); // {role: 'user'|'assistant', text}
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const configured = !!aiConfig.apiKey;
+
+  async function handleAsk() {
+    if (!question.trim() || !configured || loading) return;
+    const q = question.trim();
+    setMessages((prev) => [...prev, { role: "user", text: q }]);
+    setQuestion("");
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/matches/${match.id}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: aiConfig.provider, api_key: aiConfig.apiKey, question: q }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "請求失敗");
+      setMessages((prev) => [...prev, { role: "assistant", text: data.answer }]);
+    } catch (e) {
+      setError(e.message || "無法連線到分析伺服器");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div style={{ background: COLORS.panel, margin: "8px 20px 16px", borderRadius: 14, border: `1px solid ${COLORS.panelBorder}`, padding: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+        <Sparkles size={14} color={COLORS.amber} />
+        <span style={{ fontSize: 13, fontWeight: 600 }}>AI 顧問問答</span>
+        <span style={{ fontSize: 10, color: COLORS.textDim, marginLeft: "auto" }}>
+          {configured ? `使用您的 ${aiConfig.provider}` : "尚未設定金鑰"}
+        </span>
+      </div>
+
+      {!configured ? (
+        <div style={{ fontSize: 12.5, color: COLORS.textDim, lineHeight: 1.6 }}>
+          前往「設定」分頁加入您自己的 AI 金鑰，即可針對這場比賽的實際分析資料提問，例如「為什麼看好這隊？」或「有沒有值得注意的風險？」
+        </div>
+      ) : (
+        <>
+          {messages.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 10 }}>
+              {messages.map((m, i) => (
+                <div key={i} style={{
+                  alignSelf: m.role === "user" ? "flex-end" : "flex-start",
+                  maxWidth: "88%", padding: "8px 12px", borderRadius: 10, fontSize: 13, lineHeight: 1.5,
+                  background: m.role === "user" ? "rgba(242,184,75,0.12)" : COLORS.bg,
+                  color: COLORS.text,
+                }}>
+                  {m.text}
+                </div>
+              ))}
+              {loading && (
+                <div style={{ alignSelf: "flex-start", fontSize: 12, color: COLORS.textDim }}>思考中...</div>
+              )}
+            </div>
+          )}
+          {error && (
+            <div style={{ fontSize: 11.5, color: COLORS.away, marginBottom: 8 }}>{error}</div>
+          )}
+          <div style={{ display: "flex", gap: 8 }}>
+            <input
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAsk()}
+              placeholder="針對這場比賽提問..."
+              style={{
+                flex: 1, padding: "10px 12px", borderRadius: 8, border: `1px solid ${COLORS.panelBorder}`,
+                background: COLORS.bg, color: COLORS.text, fontSize: 13,
+              }}
+            />
+            <button
+              onClick={handleAsk}
+              disabled={loading || !question.trim()}
+              style={{
+                padding: "0 14px", borderRadius: 8, border: "none", cursor: loading ? "default" : "pointer",
+                background: COLORS.amber, color: "#1A1305", display: "flex", alignItems: "center",
+                opacity: loading || !question.trim() ? 0.5 : 1,
+              }}
+            >
+              <Send size={15} />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function DetailScreen({ match, onBack, onAddSignal, aiConfig }) {
   const { direction, confidence, wHome, wAway } = useMemo(() => computeTrustScore(match.signals), [match.signals]);
   const sorted = [...match.signals].sort((a, b) => a.hoursBefore - b.hoursBefore);
 
@@ -642,6 +857,8 @@ function DetailScreen({ match, onBack, onAddSignal }) {
           </div>
         </div>
       )}
+
+      <AskAiPanel match={match} aiConfig={aiConfig} />
 
       <div style={{ padding: "16px 20px 8px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ fontSize: 13, color: COLORS.textDim }}>來源訊號 ({match.signals.length})</div>
@@ -697,10 +914,27 @@ function DetailScreen({ match, onBack, onAddSignal }) {
 // ---------------------------------------------------------------------------
 export default function App() {
   const [screen, setScreen] = useState("welcome"); // welcome -> age -> disclaimer -> subscription -> main -> detail
-  const [activeTab, setActiveTab] = useState("home"); // home | trackRecord | watchlist (only used when screen === 'main')
+  const [activeTab, setActiveTab] = useState("home"); // home | trackRecord | watchlist | settings
   const [matches, setMatches] = useState(INITIAL_MATCHES);
   const [selectedId, setSelectedId] = useState(null);
   const [watchlist, setWatchlist] = useState(new Set());
+  const [aiConfig, setAiConfig] = useState(() => {
+    try {
+      const stored = localStorage.getItem("fabricaProphecy.aiConfig");
+      return stored ? JSON.parse(stored) : { provider: "gemini", apiKey: "" };
+    } catch {
+      return { provider: "gemini", apiKey: "" };
+    }
+  });
+
+  function saveAiConfig(config) {
+    setAiConfig(config);
+    try {
+      localStorage.setItem("fabricaProphecy.aiConfig", JSON.stringify(config));
+    } catch {
+      // localStorage unavailable (private browsing etc.) — config still works for this session
+    }
+  }
 
   const selectedMatch = matches.find((m) => m.id === selectedId);
 
@@ -734,6 +968,7 @@ export default function App() {
         match={selectedMatch}
         onBack={() => setScreen("main")}
         onAddSignal={() => addRandomSignal(selectedMatch.id)}
+        aiConfig={aiConfig}
       />
     );
 
@@ -757,6 +992,7 @@ export default function App() {
           onSelect={(id) => { setSelectedId(id); setScreen("detail"); }}
         />
       )}
+      {activeTab === "settings" && <SettingsScreen aiConfig={aiConfig} onSaveConfig={saveAiConfig} />}
       <TabBar activeTab={activeTab} onChange={setActiveTab} />
     </ScreenShell>
   );

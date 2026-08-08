@@ -2,11 +2,13 @@ from datetime import datetime, date, timezone
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_db
 from . import models, schemas
 from .scoring import compute_trust_score
+from .ai_advisor import ask_about_match, MatchContext
 
 Base.metadata.create_all(bind=engine)
 
@@ -80,6 +82,52 @@ def get_trust_score(match_id: str, db: Session = Depends(get_db)):
     if not m:
         raise HTTPException(status_code=404, detail="Match not found")
     return _score_for_match(db, m)
+
+
+class AskRequest(BaseModel):
+    provider: str        # 'claude' | 'gemini' | 'openai'
+    api_key: str          # user's own key — never persisted
+    question: str
+
+
+@app.post("/matches/{match_id}/ask")
+def ask_about_match_endpoint(match_id: str, req: AskRequest, db: Session = Depends(get_db)):
+    m = db.query(models.Match).filter(models.Match.id == match_id).first()
+    if not m:
+        raise HTTPException(status_code=404, detail="Match not found")
+
+    result = compute_trust_score(
+        db.query(models.SourceItem).filter(models.SourceItem.match_id == match_id).all()
+    )
+    items = (
+        db.query(models.SourceItem)
+        .filter(models.SourceItem.match_id == match_id)
+        .order_by(models.SourceItem.published_at.desc())
+        .limit(10)
+        .all()
+    )
+
+    ctx = MatchContext(
+        home_team=m.home_team,
+        away_team=m.away_team,
+        direction=result["direction"],
+        confidence=result["confidence"],
+        h2h=None,  # wire up to a real head-to-head query once that table exists
+        signals=[
+            {
+                "platform": i.platform,
+                "text": i.content_excerpt,
+                "direction": i.sentiment_direction,
+                "credibility": float(i.source_credibility_weight or 0),
+            }
+            for i in items
+        ],
+    )
+
+    response = ask_about_match(req.provider, req.api_key, ctx, req.question)
+    if "error" in response:
+        raise HTTPException(status_code=400, detail=response["error"])
+    return response
 
 
 @app.get("/health")
