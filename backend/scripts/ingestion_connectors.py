@@ -101,12 +101,14 @@ def fetch_twitter_signals(team_names: list[str], match_id: str, max_results=50):
 
 
 # ---------------------------------------------------------------------------
-# Sentiment/direction tagging — Claude API classifier
+# Sentiment/direction tagging — Gemini free tier (primary) + Claude Haiku (fallback)
 # ---------------------------------------------------------------------------
 import json
-import anthropic  # pip install anthropic
+import anthropic       # pip install anthropic
+from google import genai  # pip install google-genai
 
-_claude_client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from env
+_claude_client = anthropic.Anthropic()          # reads ANTHROPIC_API_KEY from env
+_gemini_client = genai.Client()                  # reads GEMINI_API_KEY from env
 
 TAGGING_PROMPT = """你是一個運動新聞分析員。閱讀以下這則新聞標題或社群貼文，判斷它比較支持哪一隊獲勝，以及支持強度。
 
@@ -122,39 +124,66 @@ strength 代表這個判斷的明確程度：0.9+ 表示內容直接明確指出
 如果內容與比賽勝負無關，direction 請填 "neutral"，strength 填 0。"""
 
 
+def _parse_tagging_response(raw: str) -> dict:
+    raw = raw.strip().replace("```json", "").replace("```", "").strip()
+    return json.loads(raw)
+
+
+def _tag_with_gemini(text: str, home_team: str, away_team: str) -> dict:
+    """Free tier: Gemini 2.5 Flash-Lite. ~1,000-1,500 requests/day at $0,
+    no credit card. This comfortably covers CPBL-only volume (~54/day)."""
+    prompt = TAGGING_PROMPT.format(home_team=home_team, away_team=away_team, text=text)
+    response = _gemini_client.models.generate_content(
+        model="gemini-2.5-flash-lite",
+        contents=prompt,
+    )
+    return _parse_tagging_response(response.text)
+
+
+def _tag_with_claude(text: str, home_team: str, away_team: str) -> dict:
+    """Fallback: Claude Haiku. Costs ~$1/month at this volume — used only
+    when Gemini's free tier is unavailable (rate limit, outage), so paying
+    users aren't blocked by a free-tier-only pipeline stalling."""
+    prompt = TAGGING_PROMPT.format(home_team=home_team, away_team=away_team, text=text)
+    response = _claude_client.messages.create(
+        model="claude-haiku-4-5-20251001",
+        max_tokens=200,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return _parse_tagging_response(response.content[0].text)
+
+
 def tag_direction_and_sentiment(item: dict, home_team: str, away_team: str):
     """
-    Real classifier using Claude API. Replaces the keyword-counting placeholder —
-    that approach only counted team-name mentions and couldn't tell "兄弟大勝"
-    from "兄弟慘敗", which made it worse than useless for anything but a demo.
+    Tries the free Gemini tier first. Falls back to Claude Haiku (paid, ~$1/mo
+    at this volume) only if Gemini fails — rate limit, outage, or malformed
+    response. This keeps the pipeline at ~$0/month in the common case without
+    letting a free-tier hiccup silently break signals for paying users.
 
-    Returns the item with sentiment_direction, sentiment_strength, and
-    a reasoning string added. Falls back to neutral/0 on any API failure
-    rather than crashing the whole ingestion batch over one bad item.
+    Returns the item with sentiment_direction, sentiment_strength, tagging_source,
+    and a reasoning string added.
     """
     text = item["content_excerpt"]
-    prompt = TAGGING_PROMPT.format(home_team=home_team, away_team=away_team, text=text)
 
     try:
-        response = _claude_client.messages.create(
-            model="claude-haiku-4-5-20251001",  # classification task - Haiku is the right tier, not Sonnet
-            max_tokens=200,
-            messages=[{"role": "user", "content": prompt}],
-        )
-        raw = response.content[0].text.strip()
-        # Strip markdown code fences if the model added them despite instructions
-        raw = raw.replace("```json", "").replace("```", "").strip()
-        parsed = json.loads(raw)
+        parsed = _tag_with_gemini(text, home_team, away_team)
+        source = "gemini-2.5-flash-lite (free)"
+    except Exception as gemini_error:
+        try:
+            parsed = _tag_with_claude(text, home_team, away_team)
+            source = "claude-haiku-4-5 (fallback)"
+        except Exception as claude_error:
+            print(f"[warn] both taggers failed — gemini: {gemini_error} | claude: {claude_error}")
+            item["sentiment_direction"] = "neutral"
+            item["sentiment_strength"] = 0.0
+            item["tagging_reasoning"] = "both taggers failed, defaulted to neutral"
+            item["tagging_source"] = "none"
+            return item
 
-        item["sentiment_direction"] = parsed.get("direction", "neutral")
-        item["sentiment_strength"] = float(parsed.get("strength", 0.0))
-        item["tagging_reasoning"] = parsed.get("reasoning", "")
-
-    except Exception as e:
-        print(f"[warn] tagging failed for item, defaulting to neutral: {e}")
-        item["sentiment_direction"] = "neutral"
-        item["sentiment_strength"] = 0.0
-        item["tagging_reasoning"] = f"tagging error: {e}"
+    item["sentiment_direction"] = parsed.get("direction", "neutral")
+    item["sentiment_strength"] = float(parsed.get("strength", 0.0))
+    item["tagging_reasoning"] = parsed.get("reasoning", "")
+    item["tagging_source"] = source
 
     return item
 
