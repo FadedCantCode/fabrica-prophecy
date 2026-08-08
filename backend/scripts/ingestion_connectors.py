@@ -137,7 +137,7 @@ def tag_direction_and_sentiment(item: dict, home_team: str, away_team: str):
 
     try:
         response = _claude_client.messages.create(
-            model="claude-sonnet-5",  # fast/cheap model is enough for this classification task
+            model="claude-haiku-4-5-20251001",  # classification task - Haiku is the right tier, not Sonnet
             max_tokens=200,
             messages=[{"role": "user", "content": prompt}],
         )
