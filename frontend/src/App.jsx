@@ -102,6 +102,14 @@ const TRACK_RECORD = {
       model: "Log5（球隊勝率）",
       status: "correct", // confirmed 2026-08-08: 味全龍 3-0 (shutout)
     },
+    {
+      date: "2026-08-09",
+      game: "統一7-ELEVEn獅 @ 富邦悍將",
+      predictedDirection: "富邦悍將",
+      confidence: 58.0,
+      model: "Log5（球隊勝率）",
+      status: "pending",
+    },
   ],
 };
 
