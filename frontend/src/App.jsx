@@ -100,7 +100,7 @@ const TRACK_RECORD = {
       predictedDirection: "味全龍",
       confidence: 69.3,
       model: "Log5（球隊勝率）",
-      status: "pending", // 'pending' | 'correct' | 'incorrect'
+      status: "correct", // confirmed 2026-08-08: 味全龍 3-0 (shutout)
     },
   ],
 };
