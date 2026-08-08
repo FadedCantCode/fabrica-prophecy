@@ -101,26 +101,60 @@ def fetch_twitter_signals(team_names: list[str], match_id: str, max_results=50):
 
 
 # ---------------------------------------------------------------------------
-# Sentiment/direction tagging — placeholder
+# Sentiment/direction tagging — Claude API classifier
 # ---------------------------------------------------------------------------
+import json
+import anthropic  # pip install anthropic
+
+_claude_client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from env
+
+TAGGING_PROMPT = """你是一個運動新聞分析員。閱讀以下這則新聞標題或社群貼文，判斷它比較支持哪一隊獲勝，以及支持強度。
+
+比賽對戰：{home_team}（主場）vs {away_team}（客場）
+內容：「{text}」
+
+請只回傳 JSON，不要有其他文字：
+{{"direction": "home" | "away" | "neutral", "strength": 0.0 到 1.0 之間的數字, "reasoning": "一句話說明"}}
+
+direction 代表這則內容比較支持哪一隊贏球（不是比較喜歡哪一隊，而是暗示哪一隊比較可能贏）。
+strength 代表這個判斷的明確程度：0.9+ 表示內容直接明確指出某隊優勢（例如「先發投手受傷」），
+0.3-0.5 表示間接或情緒性的暗示（例如「今天感覺會贏」），0.0 表示內容跟誰會贏無關或無法判斷。
+如果內容與比賽勝負無關，direction 請填 "neutral"，strength 填 0。"""
+
+
 def tag_direction_and_sentiment(item: dict, home_team: str, away_team: str):
     """
-    Placeholder classifier. Real version should be a fine-tuned classifier
-    or an LLM call — this keyword approach is only here so the pipeline
-    runs end-to-end; it is NOT accurate enough to ship.
+    Real classifier using Claude API. Replaces the keyword-counting placeholder —
+    that approach only counted team-name mentions and couldn't tell "兄弟大勝"
+    from "兄弟慘敗", which made it worse than useless for anything but a demo.
 
-    Returns the item with sentiment_direction and sentiment_strength added.
+    Returns the item with sentiment_direction, sentiment_strength, and
+    a reasoning string added. Falls back to neutral/0 on any API failure
+    rather than crashing the whole ingestion batch over one bad item.
     """
     text = item["content_excerpt"]
-    home_mentions = text.count(home_team)
-    away_mentions = text.count(away_team)
+    prompt = TAGGING_PROMPT.format(home_team=home_team, away_team=away_team, text=text)
 
-    if home_mentions == away_mentions:
+    try:
+        response = _claude_client.messages.create(
+            model="claude-sonnet-5",  # fast/cheap model is enough for this classification task
+            max_tokens=200,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        raw = response.content[0].text.strip()
+        # Strip markdown code fences if the model added them despite instructions
+        raw = raw.replace("```json", "").replace("```", "").strip()
+        parsed = json.loads(raw)
+
+        item["sentiment_direction"] = parsed.get("direction", "neutral")
+        item["sentiment_strength"] = float(parsed.get("strength", 0.0))
+        item["tagging_reasoning"] = parsed.get("reasoning", "")
+
+    except Exception as e:
+        print(f"[warn] tagging failed for item, defaulting to neutral: {e}")
         item["sentiment_direction"] = "neutral"
         item["sentiment_strength"] = 0.0
-    else:
-        item["sentiment_direction"] = "home" if home_mentions > away_mentions else "away"
-        item["sentiment_strength"] = 0.5  # placeholder — replace with real confidence from classifier
+        item["tagging_reasoning"] = f"tagging error: {e}"
 
     return item
 
