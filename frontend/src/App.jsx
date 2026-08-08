@@ -130,8 +130,13 @@ const TRACK_RECORD = {
 };
 
 // ---------------------------------------------------------------------------
-// Trust score formula — mirrors the backtested spec (credibility × recency)
+// Trust score formula — mirrors the backtested spec (credibility × recency),
+// with the confidence-shrinkage fix validated in the historical backtest:
+// few signals agreeing isn't the same as strong evidence, so confidence is
+// pulled toward 50% until enough independent signals have weighed in.
 // ---------------------------------------------------------------------------
+const MIN_SOURCES_FOR_FULL_CONFIDENCE = 5;
+
 function recencyWeight(hoursBefore, halfLife = 24) {
   return Math.pow(0.5, hoursBefore / halfLife);
 }
@@ -147,8 +152,12 @@ function computeTrustScore(signals) {
   }
   const total = wHome + wAway;
   const direction = wHome >= wAway ? "home" : "away";
-  const confidence = total > 0 ? Math.max(wHome, wAway) / total : 0;
-  return { direction, confidence, wHome, wAway, total };
+  const rawConfidence = total > 0 ? Math.max(wHome, wAway) / total : 0;
+
+  const shrinkFactor = Math.min(1, signals.length / MIN_SOURCES_FOR_FULL_CONFIDENCE);
+  const confidence = 0.5 + (rawConfidence - 0.5) * shrinkFactor;
+
+  return { direction, confidence, wHome, wAway, total, rawConfidence };
 }
 
 // ---------------------------------------------------------------------------
