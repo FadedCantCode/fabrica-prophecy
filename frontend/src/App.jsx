@@ -42,14 +42,14 @@ const AI_PROVIDERS = [
 // Mock data
 // ---------------------------------------------------------------------------
 const SIGNAL_POOL = [
-  { platform: "news", text: "先發投手今日牛棚狀況良好，球速回穩", credibility: 0.85, tier: "known_analyst", sourceHitRate: 0.64, sourceSampleSize: 42 },
-  { platform: "news", text: "球隊近況：三連勝氣勢正旺", credibility: 0.8, tier: "known_analyst", sourceHitRate: 0.58, sourceSampleSize: 31 },
-  { platform: "twitter", text: "今天這隊打線感覺很有機會贏", credibility: 0.25, tier: "general", sourceHitRate: 0.51, sourceSampleSize: 88 },
-  { platform: "twitter", text: "客隊主力今天輪休，戰力打折", credibility: 0.55, tier: "known_analyst", sourceHitRate: 0.59, sourceSampleSize: 27 },
-  { platform: "twitter", text: "現場氣氛超好，主場優勢明顯", credibility: 0.2, tier: "general", sourceHitRate: 0.49, sourceSampleSize: 64 },
-  { platform: "news", text: "傷兵報告：對方王牌先發傷勢未癒", credibility: 0.9, tier: "verified_journalist", sourceHitRate: 0.71, sourceSampleSize: 19 },
-  { platform: "twitter", text: "個人覺得今天主隊贏面大", credibility: 0.15, tier: "general", sourceHitRate: 0.47, sourceSampleSize: 103 },
-  { platform: "news", text: "近五戰對戰紀錄主隊佔優", credibility: 0.75, tier: "known_analyst", sourceHitRate: 0.62, sourceSampleSize: 35 },
+  { platform: "news", text: "先發投手今日牛棚狀況良好，球速回穩", credibility: 0.85, tier: "known_analyst" },
+  { platform: "news", text: "球隊近況：三連勝氣勢正旺", credibility: 0.8, tier: "known_analyst" },
+  { platform: "twitter", text: "今天這隊打線感覺很有機會贏", credibility: 0.25, tier: "general" },
+  { platform: "twitter", text: "客隊主力今天輪休，戰力打折", credibility: 0.55, tier: "known_analyst" },
+  { platform: "twitter", text: "現場氣氛超好，主場優勢明顯", credibility: 0.2, tier: "general" },
+  { platform: "news", text: "傷兵報告：對方王牌先發傷勢未癒", credibility: 0.9, tier: "verified_journalist" },
+  { platform: "twitter", text: "個人覺得今天主隊贏面大", credibility: 0.15, tier: "general" },
+  { platform: "news", text: "近五戰對戰紀錄主隊佔優", credibility: 0.75, tier: "known_analyst" },
 ];
 
 const INITIAL_MATCHES = [
@@ -59,7 +59,6 @@ const INITIAL_MATCHES = [
     home: "中信兄弟",
     away: "樂天桃猿",
     time: "今晚 18:35",
-    h2h: "本季交手 4 勝 6 敗（客隊領先）",
     odds: { homeDecimal: 2.05, awayDecimal: 1.78 },
     signals: [
       { ...SIGNAL_POOL[0], direction: "home", hoursBefore: 3 },
@@ -74,7 +73,6 @@ const INITIAL_MATCHES = [
     home: "統一7-ELEVEn獅",
     away: "富邦悍將",
     time: "今晚 18:35",
-    h2h: "本季交手 5 勝 5 敗（勢均力敵）",
     odds: { homeDecimal: 1.95, awayDecimal: 1.87 },
     signals: [
       { ...SIGNAL_POOL[3], direction: "away", hoursBefore: 5 },
@@ -85,10 +83,9 @@ const INITIAL_MATCHES = [
   {
     id: 3,
     sport: "CPBL",
-    home: "台鋼雄鷲",
+    home: "台鋼雄鷹",
     away: "味全龍",
     time: "明晚 18:35",
-    h2h: "本季交手 3 勝 8 敗（客隊大幅領先）",
     odds: { homeDecimal: 2.40, awayDecimal: 1.58 },
     signals: [
       { ...SIGNAL_POOL[1], direction: "home", hoursBefore: 40 },
@@ -98,16 +95,19 @@ const INITIAL_MATCHES = [
 ];
 
 // ---------------------------------------------------------------------------
-// Track record data — real numbers from our actual backtests, not placeholders.
-// This is the core differentiator: competitors show one hit-rate number with
-// no calibration detail; we show whether confidence actually tracks accuracy,
-// and we show when a simpler baseline beat our own model.
+// Track record data. Season numbers come from backend/scripts/season_backtest.py
+// (output saved in backend/data/season_backtest_output.txt). Re-run it before
+// changing anything here.
 // ---------------------------------------------------------------------------
 const TRACK_RECORD = {
-  historicalBacktest: {
-    label: "歷史回測（5 場真實賽事）",
-    log5: { correct: 4, total: 5 },
-    sentiment: { correct: 2, total: 4 }, // 1 game had no usable signal, abstained
+  season: {
+    label: "2026 全季回測（296 場）",
+    models: [
+      { name: "Elo 模型", correct: 156, total: 296 },
+      { name: "Log5 球隊勝率模型", correct: 153, total: 296 },
+      { name: "直接選戰績較佳的球隊", correct: 152, total: 296 },
+      { name: "一律選主隊", correct: 146, total: 296 },
+    ],
   },
   forwardTest: [
     {
@@ -116,7 +116,8 @@ const TRACK_RECORD = {
       predictedDirection: "味全龍",
       confidence: 69.3,
       model: "Log5（球隊勝率）",
-      status: "correct", // confirmed 2026-08-08: 味全龍 3-0 (shutout)
+      status: "correct",
+      note: "味全龍 3:0 獲勝。記錄時間未經驗證，無法證明是賽前記錄。",
     },
     {
       date: "2026-08-09",
@@ -124,14 +125,22 @@ const TRACK_RECORD = {
       predictedDirection: "富邦悍將",
       confidence: 58.0,
       model: "Log5（球隊勝率）",
-      status: "pending",
+      status: "void",
+      note: "因雨延賽，此預測作廢，不列入計算。",
     },
   ],
 };
 
+const FORWARD_STATUS = {
+  pending: { label: "等待結果", color: "#F2B84B", bg: "rgba(242,184,75,0.12)" },
+  correct: { label: "預測正確", color: "#4FD1A5", bg: "rgba(79,209,165,0.12)" },
+  incorrect: { label: "預測錯誤", color: "#E2725B", bg: "rgba(226,114,91,0.12)" },
+  void: { label: "作廢", color: "#8B93A7", bg: "rgba(139,147,167,0.12)" },
+};
+
 // ---------------------------------------------------------------------------
 // Trust score formula — mirrors the backtested spec (credibility × recency),
-// with the confidence-shrinkage fix validated in the historical backtest:
+// with confidence shrinkage. Not validated on real results yet:
 // few signals agreeing isn't the same as strong evidence, so confidence is
 // pulled toward 50% until enough independent signals have weighed in.
 // ---------------------------------------------------------------------------
@@ -322,6 +331,7 @@ function SubscriptionScreen({ onNext, onBack }) {
           <ChevronLeft size={18} /> 上一步
         </button>
         <Display size={22} style={{ marginBottom: 12 }}>解鎖完整信任指數分析</Display>
+        <p style={{ color: COLORS.amber, fontSize: 13, lineHeight: 1.6, margin: "0 0 12px" }}>目前為測試版，尚未開放付費，不會向您收費。</p>
         <p style={{ color: COLORS.textDim, fontSize: 13.5, lineHeight: 1.7, marginBottom: 24 }}>
           本服務採固定訂閱制，不論分析結果準確與否，費用不變，我們也不提供任何形式的「未中退費」或按結果計費的方案 —
           這是為了讓分析維持獨立與客觀，不受單場結果影響。
@@ -356,7 +366,7 @@ function SubscriptionScreen({ onNext, onBack }) {
 function TrustGauge({ direction, confidence, homeLabel, awayLabel }) {
   const pct = Math.round(confidence * 100);
   const color = direction === "home" ? COLORS.home : COLORS.away;
-  const radius = 70;
+  const radius = 80; // must match the arc radius in the SVG path
   const circumference = Math.PI * radius; // half circle
   const dash = (confidence * circumference).toFixed(1);
 
@@ -419,6 +429,7 @@ function MatchRow({ match, onClick, isWatched, onToggleWatch }) {
     <div
       style={{
         width: "100%",
+        boxSizing: "border-box",
         background: COLORS.panel,
         border: `1px solid ${COLORS.panelBorder}`,
         borderRadius: 12,
@@ -495,6 +506,15 @@ function TabBar({ activeTab, onChange }) {
   );
 }
 
+function DemoNotice() {
+  return (
+    <div style={{ display: "flex", gap: 6, margin: "0 20px 14px", padding: "10px 12px", borderRadius: 10, background: "rgba(242,184,75,0.12)", color: COLORS.amber, fontSize: 12, lineHeight: 1.5 }}>
+      <Info size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+      <span>示範資料：賽事、訊號、賠率與信任指數皆為虛構，並非真實預測。</span>
+    </div>
+  );
+}
+
 function HomeScreen({ matches, onSelect, watchlist, onToggleWatch }) {
   return (
     <>
@@ -505,6 +525,7 @@ function HomeScreen({ matches, onSelect, watchlist, onToggleWatch }) {
         <Display size={22} style={{ marginBottom: 4 }}>今日賽事</Display>
         <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 18 }}>CPBL · 中華職棒</div>
       </div>
+      <DemoNotice />
       <div style={{ padding: "0 20px 24px", flex: 1, overflowY: "auto" }}>
         {matches.map((m) => (
           <MatchRow
@@ -548,16 +569,14 @@ function WatchlistScreen({ matches, watchlist, onSelect, onToggleWatch }) {
 }
 
 function TrackRecordScreen() {
-  const { historicalBacktest, forwardTest } = TRACK_RECORD;
-  const log5Pct = Math.round((historicalBacktest.log5.correct / historicalBacktest.log5.total) * 100);
-  const sentPct = Math.round((historicalBacktest.sentiment.correct / historicalBacktest.sentiment.total) * 100);
+  const { season, forwardTest } = TRACK_RECORD;
 
   return (
     <>
       <div style={{ padding: "24px 20px 4px" }}>
         <Display size={22} style={{ marginBottom: 4 }}>準確率追蹤</Display>
         <div style={{ fontSize: 12, color: COLORS.textDim, marginBottom: 4 }}>
-          真實數據，包含表現不佳的結果 — 不做任何美化
+          真實賽果計算，包含表現不佳的結果
         </div>
       </div>
 
@@ -566,32 +585,28 @@ function TrackRecordScreen() {
         <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.panelBorder}`, borderRadius: 14, padding: 16, marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
             <BarChart3 size={15} color={COLORS.amber} />
-            <span style={{ fontSize: 13, fontWeight: 600 }}>{historicalBacktest.label}</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}>{season.label}</span>
           </div>
-          <div style={{ display: "flex", gap: 12, marginBottom: 10 }}>
-            <div style={{ flex: 1, background: COLORS.bg, borderRadius: 10, padding: 12, textAlign: "center" }}>
-              <Display size={26} color={COLORS.home}>{log5Pct}%</Display>
-              <div style={{ fontSize: 10.5, color: COLORS.textDim, marginTop: 2 }}>
-                球隊勝率模型（{historicalBacktest.log5.correct}/{historicalBacktest.log5.total}）
-              </div>
+          {season.models.map((m) => (
+            <div key={m.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "8px 0", borderBottom: `1px solid ${COLORS.panelBorder}` }}>
+              <span style={{ fontSize: 13 }}>{m.name}</span>
+              <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                <span style={{ fontSize: 11, color: COLORS.textDim }}>{m.correct}/{m.total}</span>
+                <Display size={18}>{((m.correct / m.total) * 100).toFixed(1)}%</Display>
+              </span>
             </div>
-            <div style={{ flex: 1, background: COLORS.bg, borderRadius: 10, padding: 12, textAlign: "center" }}>
-              <Display size={26} color={COLORS.away}>{sentPct}%</Display>
-              <div style={{ fontSize: 10.5, color: COLORS.textDim, marginTop: 2 }}>
-                社群情緒模型（{historicalBacktest.sentiment.correct}/{historicalBacktest.sentiment.total}）
-              </div>
-            </div>
-          </div>
+          ))}
+          <div style={{ height: 12 }} />
           <div style={{ display: "flex", gap: 6, fontSize: 11.5, color: COLORS.textDim, lineHeight: 1.6 }}>
             <Info size={13} style={{ flexShrink: 0, marginTop: 1 }} />
-            <span>樣本數僅 5 場，不足以下結論。目前球隊勝率模型表現優於社群情緒模型 — 我們如實呈現，即使結果對我們不利。</span>
+            <span>目前沒有任何模型明顯優於擲硬幣（50%），請勿作為投注依據。每場預測只使用該日之前的賽果，並排除任一隊未滿 20 場的比賽。社群情緒模型尚未經過全季測試。</span>
           </div>
         </div>
 
         {/* Forward test log */}
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
           <TrendingUp size={15} color={COLORS.amber} />
-          <span style={{ fontSize: 13, fontWeight: 600 }}>正式預測紀錄（賽前即記錄，無法事後修改）</span>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>預測紀錄</span>
         </div>
         {forwardTest.map((f, i) => (
           <div key={i} style={{
@@ -607,14 +622,14 @@ function TrackRecordScreen() {
                 <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 4 }}>
                   預測：<span style={{ color: COLORS.amber, fontWeight: 600 }}>{f.predictedDirection}</span> · {f.confidence}%
                 </div>
+                {f.note && <div style={{ fontSize: 11.5, color: COLORS.textDim, marginTop: 4, lineHeight: 1.5 }}>{f.note}</div>}
               </div>
               <div style={{
                 display: "flex", alignItems: "center", gap: 4, fontSize: 11, padding: "4px 8px", borderRadius: 6,
-                background: f.status === "pending" ? "rgba(242,184,75,0.12)" : f.status === "correct" ? "rgba(79,209,165,0.12)" : "rgba(226,114,91,0.12)",
-                color: f.status === "pending" ? COLORS.amber : f.status === "correct" ? COLORS.home : COLORS.away,
+                flexShrink: 0, background: FORWARD_STATUS[f.status].bg, color: FORWARD_STATUS[f.status].color,
               }}>
                 <Clock size={11} />
-                {f.status === "pending" ? "等待結果" : f.status === "correct" ? "預測正確" : "預測錯誤"}
+                {FORWARD_STATUS[f.status].label}
               </div>
             </div>
           </div>
@@ -625,9 +640,9 @@ function TrackRecordScreen() {
 }
 
 // ---------------------------------------------------------------------------
-// Settings — BYOK key management. Keys live only in the browser (localStorage),
-// never sent to us except as part of the user's own request to their own
-// chosen provider, for that one call.
+// Settings: BYOK key management. The key is kept in this browser (localStorage).
+// Each question sends it through OUR backend (/matches/{id}/ask), which forwards
+// it to the chosen provider and does not store it. Keep the UI text saying so.
 // ---------------------------------------------------------------------------
 function SettingsScreen({ aiConfig, onSaveConfig }) {
   const [provider, setProvider] = useState(aiConfig.provider || "gemini");
@@ -652,7 +667,7 @@ function SettingsScreen({ aiConfig, onSaveConfig }) {
       <div style={{ padding: "24px 20px 4px" }}>
         <Display size={22} style={{ marginBottom: 4 }}>AI 顧問設定</Display>
         <div style={{ fontSize: 12, color: COLORS.textDim }}>
-          自備金鑰，向真實分析資料提問。金鑰僅存於此裝置，不會上傳到我們的伺服器。
+          自備金鑰，針對賽事提問。金鑰儲存在此裝置的瀏覽器；每次提問時會經由我們的伺服器轉送給您選擇的 AI 服務，伺服器不會儲存金鑰。
         </div>
       </div>
 
@@ -769,7 +784,7 @@ function AskAiPanel({ match, aiConfig }) {
 
       {!configured ? (
         <div style={{ fontSize: 12.5, color: COLORS.textDim, lineHeight: 1.6 }}>
-          前往「設定」分頁加入您自己的 AI 金鑰，即可針對這場比賽的實際分析資料提問，例如「為什麼看好這隊？」或「有沒有值得注意的風險？」
+          前往「設定」分頁加入您自己的 AI 金鑰，即可針對這場比賽提問，例如「為什麼看好這隊？」或「有沒有值得注意的風險？」
         </div>
       ) : (
         <>
@@ -837,6 +852,7 @@ function DetailScreen({ match, onBack, onAddSignal, aiConfig }) {
         </div>
         <Display size={20} style={{ margin: "4px 0 8px" }}>{match.home} vs {match.away}</Display>
       </div>
+      <DemoNotice />
 
       <div style={{ background: COLORS.panel, margin: "8px 20px", borderRadius: 16, border: `1px solid ${COLORS.panelBorder}` }}>
         <TrustGauge direction={direction} confidence={confidence} homeLabel={match.home} awayLabel={match.away} />
@@ -844,12 +860,6 @@ function DetailScreen({ match, onBack, onAddSignal, aiConfig }) {
           <TugBar wHome={wHome} wAway={wAway} homeLabel={match.home} awayLabel={match.away} />
         </div>
       </div>
-
-      {match.h2h && (
-        <div style={{ margin: "0 20px 8px", display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: COLORS.textDim }}>
-          <TrendingUp size={13} /> {match.h2h}
-        </div>
-      )}
 
       {match.odds && (
         <div style={{ background: COLORS.panel, margin: "8px 20px", borderRadius: 12, border: `1px solid ${COLORS.panelBorder}`, padding: 14 }}>
@@ -897,15 +907,6 @@ function DetailScreen({ match, onBack, onAddSignal, aiConfig }) {
               <div style={{ fontSize: 10.5, color: COLORS.textDim, marginTop: 3, fontFamily: "'JetBrains Mono', monospace" }}>
                 {s.platform === "news" ? "新聞" : "社群"} · 可信度 {Math.round(s.credibility * 100)}% · {s.hoursBefore.toFixed(0)}h 前
               </div>
-              {s.sourceHitRate != null && (
-                <div style={{
-                  display: "inline-flex", alignItems: "center", gap: 4, marginTop: 5,
-                  fontSize: 10, padding: "2px 7px", borderRadius: 20,
-                  background: "rgba(242,184,75,0.1)", color: COLORS.amber,
-                }}>
-                  <BarChart3 size={10} /> 此來源歷史準確率 {Math.round(s.sourceHitRate * 100)}%（{s.sourceSampleSize} 次樣本）
-                </div>
-              )}
             </div>
           </div>
         ))}

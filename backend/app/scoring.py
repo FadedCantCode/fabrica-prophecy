@@ -2,8 +2,8 @@
 Same credibility x recency formula proven out in backend/scripts/backtest_trust_score.py,
 now wired to read real source_items rows instead of synthetic/mock data.
 
-Includes the confidence-shrinkage fix validated in
-backend/scripts/real_historical_backtest.py: with few signals, the raw
+Includes confidence shrinkage. This makes scores more cautious; it has NOT been
+shown to make them accurate: with few signals, the raw
 weighted-agreement ratio is mathematically guaranteed to hit ~100% whenever
 they happen to agree (there's nothing to disagree with), regardless of how
 reliable those signals actually are. Shrinking toward 50% based on how many
@@ -14,7 +14,7 @@ as they actually are, instead of falsely confident.
 import math
 from datetime import datetime, timezone
 
-MIN_SOURCES_FOR_FULL_CONFIDENCE = 5  # same value validated in the historical backtest
+MIN_SOURCES_FOR_FULL_CONFIDENCE = 5  # hand-picked, not validated
 
 
 def recency_weight(published_at: datetime, now: datetime, half_life_hours=24):

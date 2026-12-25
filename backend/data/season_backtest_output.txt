@@ -1,0 +1,51 @@
+Data check: rebuilt standings match official for all 6 teams
+
+MAIN (both teams 20+ decided games): 296 decided games, home won 49.3%
+model                              correct     acc       95% range   Brier  gain vs 50/50 (95%)
+Always home team                   146/296   49.3%    43.7%-55.0%  0.2500  -0.0000 (-0.0000 to +0.0000)
+Better record                      152/296   51.4%    45.7%-57.0%  0.2500  +0.0000 (-0.0000 to +0.0000)
+Log5 (app today, +3.5% home)       153/296   51.7%    46.0%-57.3%  0.2642  -0.0142 (-0.0292 to +0.0010)
+Log5, cautious (30-game prior)     152/296   51.4%    45.7%-57.0%  0.2557  -0.0057 (-0.0147 to +0.0035)
+Run-based (Pythagorean)            146/296   49.3%    43.7%-55.0%  0.2540  -0.0040 (-0.0140 to +0.0065)
+Elo (K=6)                          156/296   52.7%    47.0%-58.3%  0.2515  -0.0015 (-0.0063 to +0.0036)
+
+ALL GAMES: 357 decided games, home won 49.3%
+model                              correct     acc       95% range   Brier  gain vs 50/50 (95%)
+Always home team                   176/357   49.3%    44.1%-54.5%  0.2500  -0.0000 (-0.0000 to +0.0000)
+Better record                      181/357   50.7%    45.5%-55.9%  0.2500  +0.0000 (-0.0000 to +0.0000)
+Log5 (app today, +3.5% home)       183/357   51.3%    46.1%-56.4%  0.2754  -0.0254 (-0.0430 to -0.0076)
+Log5, cautious (30-game prior)     179/357   50.1%    45.0%-55.3%  0.2555  -0.0055 (-0.0133 to +0.0023)
+Run-based (Pythagorean)            174/357   48.7%    43.6%-53.9%  0.2535  -0.0035 (-0.0125 to +0.0055)
+Elo (K=6)                          181/357   50.7%    45.5%-55.9%  0.2514  -0.0014 (-0.0056 to +0.0027)
+
+FIRST HALF after warm-up: 115 decided games, home won 56.5%
+model                              correct     acc       95% range   Brier  gain vs 50/50 (95%)
+Always home team                    65/115   56.5%    47.4%-65.2%  0.2500  +0.0000 (-0.0000 to +0.0000)
+Better record                       68/115   59.1%    50.0%-67.7%  0.2500  +0.0000 (+0.0000 to +0.0000)
+Log5 (app today, +3.5% home)        69/115   60.0%    50.9%-68.5%  0.2476  +0.0024 (-0.0277 to +0.0319)
+Log5, cautious (30-game prior)      68/115   59.1%    50.0%-67.7%  0.2443  +0.0057 (-0.0107 to +0.0216)
+Run-based (Pythagorean)             65/115   56.5%    47.4%-65.2%  0.2428  +0.0072 (-0.0117 to +0.0261)
+Elo (K=6)                           67/115   58.3%    49.1%-66.9%  0.2458  +0.0042 (-0.0041 to +0.0121)
+
+SECOND HALF: 181 decided games, home won 44.8%
+model                              correct     acc       95% range   Brier  gain vs 50/50 (95%)
+Always home team                    81/181   44.8%    37.7%-52.0%  0.2500  -0.0000 (-0.0000 to +0.0000)
+Better record                       84/181   46.4%    39.3%-53.7%  0.2500  -0.0000 (-0.0000 to +0.0000)
+Log5 (app today, +3.5% home)        84/181   46.4%    39.3%-53.7%  0.2747  -0.0247 (-0.0399 to -0.0091)
+Log5, cautious (30-game prior)      84/181   46.4%    39.3%-53.7%  0.2629  -0.0129 (-0.0234 to -0.0021)
+Run-based (Pythagorean)             81/181   44.8%    37.7%-52.0%  0.2612  -0.0112 (-0.0221 to +0.0006)
+Elo (K=6)                           89/181   49.2%    42.0%-56.4%  0.2550  -0.0050 (-0.0113 to +0.0011)
+
+Calibration, Log5 (app today, +3.5% home)
+  said 52.2%  got 55.6%  n=81  (45%-66%)
+  said 57.4%  got 50.6%  n=85  (40%-61%)
+  said 62.3%  got 41.2%  n=51  (29%-55%)
+  said 71.5%  got 55.7%  n=79  (45%-66%)
+
+Calibration, Log5, cautious (30-game prior)
+  said 52.4%  got 54.3%  n=129  (46%-63%)
+  said 57.5%  got 47.5%  n=101  (38%-57%)
+  said 61.7%  got 46.8%  n=47  (33%-61%)
+  said 67.3%  got 63.2%  n=19  (41%-81%)
+
+Break-even accuracy by decimal odds: {1.65: '60.6%', 1.75: '57.1%', 1.85: '54.1%', 1.95: '51.3%'}

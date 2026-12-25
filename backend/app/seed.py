@@ -80,7 +80,7 @@ def seed():
         starts_at=now + timedelta(hours=8), status="upcoming",
     )
     m3 = Match(
-        sport="CPBL", home_team="台鋼雄鷲", away_team="樂天桃猿",
+        sport="CPBL", home_team="台鋼雄鷹", away_team="樂天桃猿",
         starts_at=now + timedelta(days=1), status="upcoming",
     )
     db.add_all([m2, m3])

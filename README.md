@@ -24,14 +24,23 @@ Then hit `http://localhost:8000/matches` or `http://localhost:8000/docs` (auto-g
 Tested end-to-end: seed → list → detail → trust score, all confirmed working against the real
 中信兄弟 vs 味全龍 signals from `backend/scripts/real_ingestion_demo.py`.
 
-## Status
+## Status: no proven edge, do not sell predictions yet
+
+`python3 backend/scripts/season_backtest.py` replays the 2026 CPBL regular season using only
+results from before each game day. On the 296 decided games where both teams had 20+ results:
+
+| Model | Correct |
+|---|---|
+| Elo | 156 (52.7%) |
+| Log5 (used for the logged predictions) | 153 (51.7%) |
+| Pick the better record | 152 (51.4%) |
+| Always pick the home team | 146 (49.3%) |
+
+None is distinguishable from a coin flip, and Log5 is overconfident: calls averaging 71.5% won 55.7%.
+The sentiment score has never been tested on a full season. The earlier 5-game "80%" is withdrawn.
 
 - **Trust-score formula implemented** (credibility x recency weighting), now running both in the
   frontend (client-side, mock data) and the backend (`backend/app/scoring.py`, real DB rows).
-- **Not yet calibrated**: synthetic backtest (`backend/scripts/backtest_trust_score.py`) shows
-  ~55-60% accuracy across all confidence buckets instead of climbing at high confidence. Needs
-  either a minimum-source-count gate or post-hoc calibration before shipping — see that script's
-  output for the actual numbers.
 - **Frontend**: all 4 onboarding screens from `backend/docs/onboarding-copy.md` are implemented
   (welcome, age gate, legal disclaimer, subscription) plus CPBL match list and live trust-gauge detail view.
 - **Backend**: implements `GET /matches`, `GET /matches/{id}`, `GET /matches/{id}/trust-score` from
@@ -48,7 +57,7 @@ Taiwan Sports Lottery (台灣運彩) is the sole legal sports-betting channel in
 
 ## Next steps
 
-1. Get real historical CPBL results + news/X data to re-run the backtest for real (not synthetic).
-2. Fix calibration before adding a paywall.
-3. Deploy `frontend/` to Vercel (connect this repo directly once pushed, instead of manual zip upload).
-4. Stand up `backend/scripts/ingestion_connectors.py` on a small persistent server with real API keys.
+1. Add starting pitchers and recent bullpen use, then re-run the season backtest.
+2. Collect pre-game 台灣運彩 odds; the real test is beating the odds, not picking winners.
+3. Replace the demo matches in the frontend with backend data.
+4. Log every 2027 game before first pitch, with timestamps set by a server.

@@ -1,4 +1,8 @@
 """
+SUPERSEDED by season_backtest.py. Do not quote this script's accuracy.
+Only 5 games, with standings taken from after they were played, and at least
+one home team and some dates here do not match the season data.
+
 Structured-stats baseline vs. the sentiment-based trust score, on the same
 5 real games. Uses the Log5 method (Bill James) — standard sabermetric way
 to estimate P(A beats B) from each team's overall win rate.

@@ -1,4 +1,8 @@
 """
+SUPERSEDED by season_backtest.py. Do not quote this script's accuracy.
+Only 5 games, with standings taken from after they were played, and at least
+one home team and some dates here do not match the season data.
+
 Real historical backtest — 5 actual CPBL games (late June - early Aug 2026),
 found via live search. Signals use ONLY context that predates each game
 (streaks/form entering the game) — never that game's own play-by-play, which
