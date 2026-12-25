@@ -8,7 +8,7 @@ const short = (t) => t.replace('7-ELEVEn', '')
 const tie = (g) => g[3] === g[4]
 const right = (g) => g[5] > 0.5 === g[4] > g[3]
 const counts = (g) => g[6] === 1 && !tie(g)
-const START = DAYS.indexOf('2026-10-03')
+const START = DAYS.indexOf('2026-09-26')
 
 function Game({ g, open, onOpen }) {
   const [, a, h, as, hs, p] = g
