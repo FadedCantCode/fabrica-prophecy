@@ -65,6 +65,13 @@ input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 
 .axis em { font-style: normal; font-weight: 900; transform: translateX(-50%); white-space: nowrap }
 .note { max-width: 36em; font-size: 18px }
 
+.live-section { padding: 0 0 clamp(64px, 9vw, 128px) } .live-section .note { margin-top: 24px }
+.live label { display: block } .live select { display: block; width: 100%; min-height: 52px; margin-top: 6px; padding: 0 14px; font: 900 18px 'Noto Sans TC', sans-serif; color: var(--k); background: var(--w); border: var(--line); border-radius: 0 }
+.sides, .inning { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding: 24px 20px }
+.sides { background: var(--b); color: var(--w); border-bottom: var(--line) } .sides :focus-visible { outline-color: var(--w) }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px } .stepper output { font-size: clamp(34px, 6vw, 64px); line-height: 1.1 }
+.result { padding: 8px 20px 24px; border-top: var(--line) } .result p { font-size: clamp(20px, 3vw, 34px); line-height: 1.4 }
+
 .plans { display: grid; grid-template-columns: 1fr 1.5fr; margin-top: 48px; border: var(--line); border-radius: 28px; overflow: hidden }
 article { padding: clamp(24px, 3vw, 44px) } .pro { background: var(--b); color: var(--w); border-left: var(--line) }
 .price { font-size: clamp(38px, 4.6vw, 62px); font-weight: 900; line-height: 1.2; letter-spacing: -.03em; margin: 8px 0 18px }
@@ -87,7 +94,7 @@ footer { background: var(--k); color: var(--w); padding: 56px 0 } footer .logo {
   .hero-side { display: contents } .orb { width: 72%; margin: -5% -14% 0 auto }
   .plans { grid-template-columns: 1fr } .pro { border-left: 0; border-top: var(--line) }
   .row { grid-template-columns: 1fr auto; gap: 0 12px; padding-top: 14px } .track { grid-column: 1 / -1; grid-row: 2 } .axis { padding: 0 }
-  .tally .btn { width: 100% }
+  .tally .btn { width: 100% } .stepper { gap: 2px } .stepper .btn { width: 44px; min-height: 44px }
 }
 @media (max-width: 520px) {
   header { height: auto; flex-wrap: wrap; gap: 2px 16px; padding-top: 10px; padding-bottom: 8px } nav { gap: 22px; width: 100% } nav a { min-height: 36px }

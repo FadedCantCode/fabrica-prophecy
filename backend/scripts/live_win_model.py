@@ -165,14 +165,14 @@ def replay(history, games, opendata):
             lead = sum(side["Home"].get(i, 0) - side["Visiting"].get(i, 0) for i in range(1, done + 1))
             rows.append(dict(done=done, lead=lead, y=int(h > a), score=live(pct, done + 1, lead), full=live(pre[key], done + 1, lead)))
     print(f"CPBL 2026 replay: {used} decided games. Brier score: lower is better, a coin flip is 0.2500")
-    print(f"{'after inning':<14}{'games':>6}{'model right':>13}{'95% range':>12}{'tied':>6}{'leader right':>14}{'Brier score only':>18}{'with pre-game v3':>18}")
+    print(f"{'after inning':<14}{'games':>6}{'model right':>13}{'95% range':>12}{'tied':>6}{'leader right':>14}{'score only':>12}{'Brier score only':>18}{'with pre-game v3':>18}")
     for d in range(0, 9):
         q = [r for r in rows if r["done"] == d]; n = len(q)
         ok = sum((r["full"] > 0.5) == bool(r["y"]) for r in q); lo, hi = wilson(ok / n, n)
         led = [r for r in q if r["lead"]]
         lead = f"{sum((r['lead'] > 0) == bool(r['y']) for r in led)/len(led):.1%}" if led else "-"
         b = [sum((r[k] - r["y"]) ** 2 for r in q) / n for k in ("score", "full")]
-        print(f"{d or 'before game':<14}{n:>6}{ok/n:>13.1%}{lo:>7.0%}-{hi:.0%}{n-len(led):>6}{lead:>14}{b[0]:>18.4f}{b[1]:>18.4f}")
+        print(f"{d or 'before game':<14}{n:>6}{ok/n:>13.1%}{lo:>7.0%}-{hi:.0%}{n-len(led):>6}{lead:>14}{sum((r['score'] > 0.5) == bool(r['y']) for r in q)/n:>12.1%}{b[0]:>18.4f}{b[1]:>18.4f}")
     print("\nWhen the model says X, how often is it right (after innings 1-8, several checks per game)")
     for lo, hi in ((.5, .6), (.6, .7), (.7, .8), (.8, .9), (.9, .95), (.95, 1.01)):
         q = [(max(r["full"], 1 - r["full"]), (r["full"] > 0.5) == bool(r["y"])) for r in rows if r["done"] and lo <= max(r["full"], 1 - r["full"]) < hi]

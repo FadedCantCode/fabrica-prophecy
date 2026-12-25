@@ -58,7 +58,8 @@ The website still uses Elo. Moving it to v3 needs a permitted source of starting
 
 Given the score, the live model picked the winner of 2026 games 81% of the time after six innings, 85% after
 seven and 90% after eight ([results and required wording](backend/docs/live-model.md)). Most of that comes from
-knowing the score, and no betting edge has been shown. It is not on the website; it needs a licensed live feed.
+knowing the score, and no betting edge has been shown. The website version lets visitors type in the score, so it needs no feed.
+Automatic updates would need a licensed one.
 
 ## Legal note
 

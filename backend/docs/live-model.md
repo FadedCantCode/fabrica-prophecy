@@ -37,3 +37,10 @@ Code: `backend/scripts/live_win_model.py`. Full output: `backend/data/live_win_o
   stats.cpbl.com.tw data API. That site disallows automated API access and AI training, so these files were used
   only to score the finished model. Do not train on them.
 - A live product needs a licensed live-score feed.
+
+## Website version: the visitor types in the score
+
+`frontend/src/live.js` runs the model in the browser with no data feed. It uses a fixed 52% home chance instead
+of model v3, so it does not know which team is stronger. On the 2026 replay that version was right 78.9% of the time after six innings,
+84.8% after seven and 90.7% after eight. The replay used scoring rates from 2018-2025; the website uses 2026.
+`python3 backend/scripts/check_live_js.py` checks the browser and Python versions agree.
