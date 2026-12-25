@@ -40,3 +40,6 @@ const win = model((lo + hi) / 2)
 
 /** Chance the home team wins, at the start of this half-inning. lead = home minus away. */
 export const homeWin = (inning, top, lead) => stretch(win(inning, top, lead))
+
+/** True when this score means the game has already ended. */
+export const isOver = (inning, top, lead) => (top && inning > 9 && lead !== 0) || (!top && inning >= 9 && lead > 0)

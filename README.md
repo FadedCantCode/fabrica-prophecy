@@ -6,7 +6,7 @@ AI-driven trust score for sports predictions (CPBL / 台灣運彩), built from n
 
 ```
 frontend/           Website: season replay, report card, early-access signup (React + Vite, deployed on Vercel)
-frontend/api/       Signup function. Saves one private Vercel Blob file per email
+frontend/api/       subscribe.js saves one private Vercel Blob file per email. score.js reads and saves the scoreboard
 backend/scripts/    season_backtest.py, model_v2.py, model_v3.py, live_win_model.py, export_replay.py (builds the site's data)
 backend/data/       2026 results and backtest output
 backend/app/        Earlier FastAPI + SQLite backend. Not used by the website
@@ -17,6 +17,10 @@ legacy-prototype/   Earlier app prototype with demo data. Not deployed
 Site: `cd frontend && npm install && npm run dev`
 Refresh the data: `python3 backend/scripts/export_replay.py`
 Checks: GitHub runs `.github/workflows/check.yml` on every pull request and push to main. It builds the site and confirms the published numbers match the data
+Scoreboard: set `SCOREBOARD_KEY` (12+ characters) in Vercel, Settings, Environment Variables, and redeploy. Then type scores at
+`/?edit`, about once per half-inning. Visitors see them within about 30 seconds. With no games entered, the board is hidden.
+It stops at 1,500 saves a month, because passing Vercel's free 2,000 would block the signup list too for 30 days
+Tests: `cd frontend && npm test`
 Signups: Vercel dashboard, Storage, `fabrica-prophecy-signups`, folder `signups/`
 
 ## Status: no proven edge, do not sell predictions yet
