@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Orb from './Orb.jsx'
 import Replay from './Replay.jsx'
+import Live from './Live.jsx'
 import { downloadCsv } from './season.js'
 
 // From backend/data/season_backtest_output.txt and backend/scripts/model_v2.py.
@@ -81,7 +82,7 @@ export default function App() {
     <>
       <header>
         <a href="#top" className="logo">Fabrica Prophecy</a>
-        <nav aria-label="主選單"><a href="#replay">重播球季</a><a href="#report">成績單</a><a href="#subscribe">訂閱</a></nav>
+        <nav aria-label="主選單"><a href="#replay">重播球季</a><a href="#live">場中勝率</a><a href="#report">成績單</a><a href="#subscribe">訂閱</a></nav>
       </header>
       <main id="top">
         <section className="hero">
@@ -99,6 +100,14 @@ export default function App() {
             <h2>回到比賽那天，先看預測，再看結果。</h2>
             <p className="lead">真實賽果，沒有挑過。拖動日期，任何一天都能查。</p>
             <Replay />
+          </div>
+        </section>
+        <section id="live" className="live-section">
+          <div className="wrap">
+            <h2>比賽打到一半，現在誰的勝算大？</h2>
+            <p className="lead">邊看球邊輸入局數和比分，馬上算出勝率。比分由你輸入，本站沒有連接即時比分。</p>
+            <Live />
+            <p className="note">用同一套方法回測 2026 年分出勝負的比賽：打完 6 局後猜對 78.9%，7 局後 84.8%，8 局後 90.7%。準確率高，主要是因為已經知道比分。模型不考慮球隊強弱、投手、出局數和壘上跑者，也沒有證明能贏過賠率。</p>
           </div>
         </section>
         <Report />
