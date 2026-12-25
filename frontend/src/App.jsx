@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Orb from './Orb.jsx'
 import Replay from './Replay.jsx'
+import { downloadCsv } from './season.js'
 
 // From backend/data/season_backtest_output.txt and backend/scripts/model_v2.py.
 // name, correct out of 296, 95% range
@@ -108,7 +109,7 @@ export default function App() {
               <article>
                 <h3>免費版</h3>
                 <p className="price num">NT$0</p>
-                <ul><li>2026 全季重播</li><li>完整準確率成績單</li><li><a href="/cpbl_2026_games.csv" download>下載 360 場賽果資料（CSV）</a></li></ul>
+                <ul><li>2026 全季重播</li><li>完整準確率成績單</li><li><button className="link flush" onClick={downloadCsv}>下載 360 場賽果與機率（CSV）</button></li></ul>
                 <a className="btn" href="#replay">開始重播</a>
               </article>
               <article className="pro">

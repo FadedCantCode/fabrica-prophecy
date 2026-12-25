@@ -74,6 +74,7 @@ input[type=email] { width: 100%; min-height: 56px; margin-top: 6px; padding: 0 1
 form .check { display: flex; gap: 12px; margin: 16px 0; font-weight: 500; line-height: 1.5 } .check input { flex: none; width: 26px; height: 26px; accent-color: var(--k) }
 .btn.blue { background: var(--k) } .btn.blue:hover { background: var(--w) }
 .link { min-height: 44px; padding: 0 8px; font: 500 16px 'Noto Sans TC', sans-serif; color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: 4px; cursor: pointer }
+.flush { min-height: 0; padding: 0; font-size: 17px; text-align: left }
 .msg { font-weight: 900 } .msg:not(:empty) { margin-top: 16px; padding: 12px 18px; background: var(--w); color: var(--k); border: var(--line) } .msg.error { background: var(--k); color: var(--w) }
 
 .faq { border-top: var(--line) } .faq h2 { margin-bottom: 32px }

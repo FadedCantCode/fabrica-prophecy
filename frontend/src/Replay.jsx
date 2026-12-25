@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import season from './season.json'
+import { games as GAMES, teams as TEAMS } from './season.js'
 
-const DAYS = [...new Set(season.games.map((g) => g[0]))]
+const DAYS = [...new Set(GAMES.map((g) => g[0]))]
 const WEEK = '日一二三四五六'
 const label = (d) => `${+d.slice(5, 7)} 月 ${+d.slice(8)} 日（${WEEK[new Date(d + 'T00:00:00Z').getUTCDay()]}）`
 const short = (t) => t.replace('7-ELEVEn', '')
@@ -12,14 +12,14 @@ const START = DAYS.indexOf('2026-09-26')
 
 function Game({ g, open, onOpen }) {
   const [, a, h, as, hs, p] = g
-  const home = p > 0.5, conf = Math.max(p, 1 - p) * 100, pick = short(season.teams[home ? h : a])
+  const home = p > 0.5, conf = Math.max(p, 1 - p) * 100, pick = short(TEAMS[home ? h : a])
   const verdict = tie(g) ? '和局' : right(g) ? '猜對' : '猜錯'
   return (
     <li className="game">
       <div className="teams">
-        <span className={home ? '' : 'pick'}>{short(season.teams[a])}</span>
+        <span className={home ? '' : 'pick'}>{short(TEAMS[a])}</span>
         <span className="score num" aria-live="polite">{open ? `${as} : ${hs}` : '對'}</span>
-        <span className={home ? 'pick' : ''}>{short(season.teams[h])}</span>
+        <span className={home ? 'pick' : ''}>{short(TEAMS[h])}</span>
       </div>
       <div className="bar" aria-hidden="true"><i style={{ width: `${(1 - p) * 100}%` }} className={home ? '' : 'on'} /><i style={{ width: `${p * 100}%` }} className={home ? 'on' : ''} /></div>
       <div className="foot">
@@ -36,9 +36,9 @@ export default function Replay() {
   const [i, setI] = useState(START)
   const [open, setOpen] = useState({})
   const day = DAYS[i]
-  const games = season.games.filter((g) => g[0] === day)
+  const games = GAMES.filter((g) => g[0] === day)
   const before = useMemo(() => {
-    const c = season.games.filter((g) => g[0] < day && counts(g))
+    const c = GAMES.filter((g) => g[0] < day && counts(g))
     return [c.filter(right).length, c.length]
   }, [day])
   const shown = games.filter((g, k) => open[`${day}${k}`])
