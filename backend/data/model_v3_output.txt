@@ -1,0 +1,33 @@
+DEV 2009-2023, walk-forward (settings and cutoffs were chosen here)
+All games                2040/3703   55.1%  95% range 53.5%-56.7%  model said 55.4%
+  2009                    122/235    51.9%  95% range 45.5%-58.2%  model said 55.6%
+  2010                    118/235    50.2%  95% range 43.9%-56.6%  model said 55.4%
+  2011                    136/236    57.6%  95% range 51.2%-63.8%  model said 54.9%
+  2012                    145/235    61.7%  95% range 55.3%-67.7%  model said 57.3%
+  2013                    114/237    48.1%  95% range 41.8%-54.4%  model said 53.9%
+  2014                    125/232    53.9%  95% range 47.5%-60.2%  model said 53.5%
+  2015                    133/238    55.9%  95% range 49.5%-62.0%  model said 53.7%
+  2016                    120/237    50.6%  95% range 44.3%-56.9%  model said 54.7%
+  2017                    148/236    62.7%  95% range 56.4%-68.6%  model said 56.6%
+  2018                    142/239    59.4%  95% range 53.1%-65.4%  model said 57.1%
+  2019                    129/236    54.7%  95% range 48.3%-60.9%  model said 55.5%
+  2020                    132/238    55.5%  95% range 49.1%-61.6%  model said 55.9%
+  2021                    155/290    53.4%  95% range 47.7%-59.1%  model said 55.6%
+  2022                    171/290    59.0%  95% range 53.2%-64.5%  model said 56.6%
+  2023                    150/289    51.9%  95% range 46.2%-57.6%  model said 54.4%
+Always pick home         1959/3703   52.9%  95% range 51.3%-54.5%
+Brier 0.2468 (coin flip 0.2500), gain +0.0032 (+0.0010 to +0.0052)
+top 20% (said >= 58.7%)   439/740    59.3%  95% range 55.7%-62.8%  model said 61.7%
+top 10% (said >= 61.1%)   221/370    59.7%  95% range 54.7%-64.6%  model said 63.6%
+top 5% (said >= 63.0%)    114/185    61.6%  95% range 54.4%-68.3%  model said 65.3%
+
+HOLDOUT 2024-2026, cutoffs fixed on 2009-2023
+All games                 582/1073   54.2%  95% range 51.2%-57.2%  model said 55.3%
+  2024                    195/358    54.5%  95% range 49.3%-59.6%  model said 55.6%
+  2025                    201/358    56.1%  95% range 51.0%-61.2%  model said 55.5%
+  2026                    186/357    52.1%  95% range 46.9%-57.2%  model said 54.6%
+Always pick home          560/1073   52.2%  95% range 49.2%-55.2%
+Brier 0.2456 (coin flip 0.2500), gain +0.0044 (+0.0007 to +0.0081)
+top 20% (said >= 58.7%)   117/190    61.6%  95% range 54.5%-68.2%  model said 61.5%
+top 10% (said >= 61.1%)    60/94     63.8%  95% range 53.8%-72.8%  model said 63.4%
+top 5% (said >= 63.0%)     26/41     63.4%  95% range 48.1%-76.4%  model said 65.3%
