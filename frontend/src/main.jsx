@@ -1,9 +1,7 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import '@fontsource/noto-sans-tc/500.css'
+import '@fontsource/noto-sans-tc/900.css'
+import '@fontsource/unbounded/latin-900.css'
+import './styles.css'
 import App from './App.jsx'
-
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-)
+createRoot(document.getElementById('root')).render(<App />)
