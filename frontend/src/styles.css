@@ -72,12 +72,18 @@ input[type=range]::-moz-range-thumb { width: 32px; height: 32px; border-radius: 
 .stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px } .stepper output { font-size: clamp(34px, 6vw, 64px); line-height: 1.1 }
 .result { padding: 8px 20px 24px; border-top: var(--line) } .result p { font-size: clamp(20px, 3vw, 34px); line-height: 1.4 }
 
+.board { margin-top: 40px } .board h3 { font-size: clamp(24px, 3vw, 34px) } .board .player { margin-top: 16px } .board > p { margin-top: 12px }
+.board .teams { padding: 24px 20px 0 } .board .when { padding: 6px 20px 0 } .board .result { border-top: 0 }
+.editor { padding-top: clamp(32px, 5vw, 64px); padding-bottom: 96px } .editor .player { margin-top: 28px } .editor .remove { padding: 0 20px 20px }
+.editor > .btn { margin-top: 28px } .editor .check { display: flex; gap: 12px; align-items: center; padding: 0 20px 20px }
+.editor form { max-width: 32em }
+
 .plans { display: grid; grid-template-columns: 1fr 1.5fr; margin-top: 48px; border: var(--line); border-radius: 28px; overflow: hidden }
 article { padding: clamp(24px, 3vw, 44px) } .pro { background: var(--b); color: var(--w); border-left: var(--line) }
 .price { font-size: clamp(38px, 4.6vw, 62px); font-weight: 900; line-height: 1.2; letter-spacing: -.03em; margin: 8px 0 18px }
 article li { padding: 10px 0; border-top: 2px solid } article ul { margin-bottom: 24px; border-bottom: 2px solid }
 form { margin-top: 24px; position: relative } form > label { display: block }
-input[type=email] { width: 100%; min-height: 56px; margin-top: 6px; padding: 0 18px; font: 500 18px 'Noto Sans TC', sans-serif; color: var(--k); background: var(--w); border: var(--line); border-radius: 0 } ::placeholder { color: var(--k); opacity: .6 }
+input[type=email], input[type=password] { width: 100%; min-height: 56px; margin-top: 6px; padding: 0 18px; font: 500 18px 'Noto Sans TC', sans-serif; color: var(--k); background: var(--w); border: var(--line); border-radius: 0 } ::placeholder { color: var(--k); opacity: .6 }
 form .check { display: flex; gap: 12px; margin: 16px 0; font-weight: 500; line-height: 1.5 } .check input { flex: none; width: 26px; height: 26px; accent-color: var(--k) }
 .btn.blue { background: var(--k) } .btn.blue:hover { background: var(--w) }
 .link { min-height: 44px; padding: 0 8px; font: 500 16px 'Noto Sans TC', sans-serif; color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: 4px; cursor: pointer }

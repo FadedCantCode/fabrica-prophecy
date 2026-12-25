@@ -24,6 +24,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - run: npm test
       - run: npm run build
       - name: Signup function loads
         run: node -e "import('./api/subscribe.js').then((m) => { if (!m.POST || !m.DELETE) process.exit(1) })"
