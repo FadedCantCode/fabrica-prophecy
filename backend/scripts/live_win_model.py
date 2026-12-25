@@ -152,10 +152,10 @@ def replay(history, games, opendata):
     rows, used = [], 0
     for path in sorted(Path(history).glob("*.json")):
         g = json.loads(path.read_text(encoding="utf-8"))["Data"]["Game"]
-        side = {k: {int(x["InningSeq"]): int(x["Score"]) for x in g[k]["InningScore"]} for k in ("Visiting", "Home")}
+        side = {k: {int(x["Seq"]): int(x["Score"]) for x in g[k]["InningScore"] if str(x["Score"]).isdigit()} for k in ("Visiting", "Home")}
         assert all(sum(side[k].values()) == int(g[k]["Score"]) for k in side), path
         h, a = int(g["Home"]["Score"]), int(g["Visiting"]["Score"])
-        key = (g["Home"]["Team"]["No"][:3], g["Visiting"]["Team"]["No"][:3], g["PreExeDate"][:10])
+        key = (g["Home"]["Team"]["Code"][:3], g["Visiting"]["Team"]["Code"][:3], g["PreExeDate"][:10])
         if h == a or key not in pre:
             continue
         used += 1

@@ -7,7 +7,7 @@ AI-driven trust score for sports predictions (CPBL / 台灣運彩), built from n
 ```
 frontend/           Website: season replay, report card, early-access signup (React + Vite, deployed on Vercel)
 frontend/api/       Signup function. Saves one private Vercel Blob file per email
-backend/scripts/    season_backtest.py, model_v2.py, model_v3.py, export_replay.py (builds the site's data)
+backend/scripts/    season_backtest.py, model_v2.py, model_v3.py, live_win_model.py, export_replay.py (builds the site's data)
 backend/data/       2026 results and backtest output
 backend/app/        Earlier FastAPI + SQLite backend. Not used by the website
 backend/docs/       Earlier spec and disclaimer copy
@@ -53,6 +53,12 @@ Its probabilities beat a coin flip (Brier 0.2456, 95% interval of the gain above
 honest: the 61.6% tier was predicted at 61.5%. Its lead over always picking the home team is within noise.
 It does not support an 80% claim: the most confident of the 1,073 calls was 70.4%.
 The website still uses Elo. Moving it to v3 needs a permitted source of starting pitchers.
+
+### Live win model: 80-90% late in the game
+
+Given the score, the live model picked the winner of 2026 games 81% of the time after six innings, 85% after
+seven and 90% after eight ([results and required wording](backend/docs/live-model.md)). Most of that comes from
+knowing the score, and no betting edge has been shown. It is not on the website; it needs a licensed live feed.
 
 ## Legal note
 

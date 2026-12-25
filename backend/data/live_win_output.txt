@@ -1,0 +1,46 @@
+CPBL 2023-2026, start of a half-inning. Fitted on 1320 games of 2018-2022, corrected with slope 1.105
+situation                      n  leader won      95% range   model  uncorrected
+top 7, lead of 1             339       74.2%      69%-79%   70.2%        68.4%
+top 7, lead of 2             244       84.6%      80%-89%   82.6%        80.4%
+top 7, lead of 3             196       90.8%      86%-94%   89.7%        87.6%
+top 7, lead of 4             123       95.1%      90%-98%   93.8%        92.1%
+top 7, lead of 5+            279       98.9%      97%-100%   96.4%        95.1%
+top 7, any lead             1181       87.1%      85%-89%   84.6%        82.9%
+bottom 7, lead of 1          326       76.1%      71%-80%   71.2%        69.6%
+bottom 7, lead of 2          239       83.9%      79%-88%   84.2%        82.2%
+bottom 7, lead of 3          189       93.4%      89%-96%   90.1%        88.2%
+bottom 7, lead of 4          148       95.3%      91%-98%   93.9%        92.3%
+bottom 7, lead of 5+         308       98.7%      97%-99%   96.6%        95.4%
+bottom 7, any lead          1210       88.4%      87%-90%   86.0%        84.4%
+top 8, lead of 1             319       81.3%      77%-85%   76.0%        73.9%
+top 8, lead of 2             238       89.5%      85%-93%   87.6%        85.4%
+top 8, lead of 3             191       94.8%      91%-97%   93.2%        91.4%
+top 8, lead of 4             150       96.7%      92%-99%   96.1%        94.8%
+top 8, lead of 5+            334       99.7%      98%-100%   97.9%        97.0%
+top 8, any lead             1232       91.8%      90%-93%   89.3%        87.7%
+bottom 8, lead of 1          302       82.5%      78%-86%   78.5%        76.6%
+bottom 8, lead of 2          230       93.5%      90%-96%   90.1%        88.3%
+bottom 8, lead of 3          187       94.7%      90%-97%   94.1%        92.6%
+bottom 8, lead of 4          158       97.5%      94%-99%   96.3%        95.1%
+bottom 8, lead of 5+         362       99.4%      98%-100%   98.2%        97.4%
+bottom 8, any lead          1239       93.2%      92%-94%   91.0%        89.6%
+
+CPBL 2026 replay: 357 decided games. Brier score: lower is better, a coin flip is 0.2500
+after inning   games  model right   95% range  tied  leader right  Brier score only  with pre-game v3
+before game      357        52.1%    47%-57%   357             -            0.2520            0.2484
+1                357        62.5%    57%-67%   216         69.5%            0.2319            0.2280
+2                357        61.6%    56%-67%   163         67.0%            0.2250            0.2210
+3                357        67.2%    62%-72%   110         72.9%            0.2003            0.1969
+4                357        70.9%    66%-75%    75         75.5%            0.1822            0.1799
+5                357        73.9%    69%-78%    72         79.6%            0.1670            0.1653
+6                356        81.2%    77%-85%    57         85.6%            0.1341            0.1337
+7                356        85.1%    81%-88%    41         90.2%            0.1010            0.1011
+8                356        90.2%    87%-93%    36         95.0%            0.0645            0.0643
+
+When the model says X, how often is it right (after innings 1-8, several checks per game)
+  50%-60%: said 53.9%, right 54.8%, 859 checks
+  60%-70%: said 65.2%, right 57.2%, 383 checks
+  70%-80%: said 75.0%, right 75.8%, 430 checks
+  80%-90%: said 85.4%, right 87.2%, 452 checks
+  90%-95%: said 93.0%, right 92.9%, 266 checks
+  95%-100%: said 98.2%, right 98.5%, 463 checks
