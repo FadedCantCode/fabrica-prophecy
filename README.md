@@ -16,6 +16,7 @@ legacy-prototype/   Earlier app prototype with demo data. Not deployed
 
 Site: `cd frontend && npm install && npm run dev`
 Refresh the data: `python3 backend/scripts/export_replay.py`
+Checks: GitHub runs `.github/workflows/check.yml` on every pull request and push to main. It builds the site and confirms the published numbers match the data
 Signups: Vercel dashboard, Storage, `fabrica-prophecy-signups`, folder `signups/`
 
 ## Status: no proven edge, do not sell predictions yet

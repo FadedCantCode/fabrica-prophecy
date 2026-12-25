@@ -1,0 +1,46 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    name: Website builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Signup function loads
+        run: node -e "import('./api/subscribe.js').then((m) => { if (!m.POST || !m.DELETE) process.exit(1) })"
+
+  numbers:
+    name: Published numbers match the data
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - name: Live calculator matches the Python model
+        run: python3 backend/scripts/check_live_js.py
+      - name: Replay data and backtest are up to date
+        run: |
+          python3 backend/scripts/export_replay.py
+          python3 backend/scripts/season_backtest.py > backend/data/season_backtest_output.txt
+          git diff --exit-code
